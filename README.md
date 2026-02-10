@@ -10,10 +10,24 @@ The folder XXXX contains...
 
 
 
+____________________________________________________________________________________________________________
+
+# How to run the whole ProFeaTrOL workflow:
+
+
 To run ProFeaTrOL from the start, you will need to run first ....
 
 
-The files contains in ..... WERE NOT produced in r, but downloaded from either ClinVar, Waters et al. publication, SIFT, PolyPhen-2 or AlphaFold2.
+The files contained in ..... WERE NOT produced in r, but downloaded from either ClinVar, Waters et al. publication, SIFT, PolyPhen-2 or AlphaFold2. 
+
+_____________________________________
+
+# Citations:
+
+ProFeaTrOL doi
+
+
+
 
 
 
