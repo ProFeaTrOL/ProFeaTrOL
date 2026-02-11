@@ -6,22 +6,43 @@ ________________________________________________________________________________
 
 # This repository contains the following files:
 
-The folder XXXX contains...
+The folder XXXX contains..., used to ...
 
+The folder XXXX contains XXXX used to ...
+
+The folder XXXX contains XXXX used to ...
+
+The folder XXXX contains XXXX used to ...
+
+The files XXXX is used to XXXX
 
 
 ____________________________________________________________________________________________________________
 
 # How to run the whole ProFeaTrOL workflow:
 
+The PATH of the input and outputs files needs to be set to PATH/TO/FILE/XXXX
 
-To run ProFeaTrOL from the start, you will need to run first ....
+To run ProFeaTrOL from the start, you will need to run first .... to XXXX
+
 
 
 The files contained in ..... WERE NOT produced in r, but downloaded from either ClinVar, Waters et al. publication, SIFT, PolyPhen-2 or AlphaFold2. 
 
 _____________________________________
 
+# References used:
+
+SIFT
+
+PolyPhen-2
+
+Waters et al
+
+Clinvar
+
+AlphaFold2
+_____________________________________
 # Citations:
 
 ProFeaTrOL doi
