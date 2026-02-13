@@ -80,15 +80,21 @@ _____________________________________
 
 # References used:
 
-SIFT
+SIFT: Pauline C Ng  et al. SIFT: Predicting amino acid changes that affect protein function. Nucleic Acids Res. 2003 Jul 1;31(13):3812-4. 
 
-PolyPhen-2
+PolyPhen-2: Ivan A Adzhubei et al. A method and server for predicting damaging missense mutations. Nat Methods. 2010 Apr;7(4):248-9. 
 
-Waters et al
+Waters et al: Andrew J.Waters et al. Saturation genome editing of  BAP1 functionally classifies somatic and germline variants. Nature Genetics volume 56, pages1434–1445 (2024) 
 
-Clinvar
+Clinvar: Melissa J Landrum et al.ClinVar: public archive of relationships among sequence variation and human phenotype. Nucleic Acids Res. 2014. 42(Database issue): D980-985.
 
-AlphaFold2
+AlphaFold: Mihaly Varadi et al. AlphaFold Protein Structure Database in 2024: providing structure coverage for over 214 million protein sequences. Nucleic Acids Res. 2024 Jan 5;52(D1):D368-D375. 
+
+neXtProt: Lydie Lane et al. neXtProt: a knowledge platform for human proteins. Nucleic Acids Res. 2012 Jan;40(Database issue):D76-83. 
+
+
+
+
 _____________________________________
 # Citations:
 
