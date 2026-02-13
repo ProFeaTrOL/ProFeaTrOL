@@ -16,7 +16,7 @@ The folder ***ComParison_with_old_ClinVar*** contains clinvar's data from the ye
 
 The folder ***SIFT_PolyPhen2_outputs*** contains SIFT and PolyPhen-2 outputs (and input files), raw and with format adapted to ProFeaTrOL.
 
-The folder ***Data_for_model*** contains the variants from Waters et al and ClinVar, and their associated features from neXtProt and AlphaFold, after reshaping them in matrix of variants and features to run the model.
+The folder ***Data_for_model*** contains the variants from Waters et al and ClinVar, and their associated features from neXtProt and AlphaFold, in a format suitable to run ProfeaTrOL.
 
 The folder ***Predictions_raw*** contains raw predictions of ProFeaTrOL.
 
