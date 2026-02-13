@@ -4,30 +4,77 @@ Protein feature trained model for oncogenicity likelihood is a variant effect pr
 __________________________________________________________________________________________________________
 
 
-# This repository contains the following files:
+# This repository contains the following folders:
 
-The folder XXXX contains..., used to ...
+The folder "Features" contains neXtProt features (parsed and the original onesfrom the databases). Note, the "original" files of neXtProt were produced after filtering the database with the two small sripts (bash and R) in the same folder.
 
-The folder XXXX contains XXXX used to ...
+The folder "Input_files" contains Waters et al and ClinVar's variants files, downloaded from the publication and ClinVar's repository.
 
-The folder XXXX contains XXXX used to ...
+The folder "Structural DSSP data" contains structural data obtained from AlphaFold and the reshaped data after applying DSSP.
 
-The folder XXXX contains XXXX used to ...
+The folder "ComParison_with_old_ClinVar" contains 2015 clinvar's data and the results of the analysis used in figure 5.
 
-The files XXXX is used to XXXX
+The folder "SIFT_PolyPhen2_outputs" contains SIFT and PolyPhen-2 outputs (and input files), raw and with adapted format.
 
+The folder "Data_for_model" contains the variants from Waters et al and ClinVar, and their associated features from neXtProt and AlphaFold, after reshaping them in matrix of variants and features to run the model.
+
+The folder "Predictions_raw" contains raw predictions of ProFeaTrOL.
+
+The folder "Output_models_saved" contains the models (ProfeaTrOL,...) saved.
+
+The folder "Predictions" contains aggregated predictions of ProFeaTrOL.
+
+The folder "Predictions_with_adapted_thresholds" contains predictions of ProFeaTrOL after adapting thresholds.
+
+
+
+
+_____________________________________________________________________________________________________________
+
+# Scripts:
+
+The Script "Create Polyphen2 inputs" was used to generate input files which can be used to run SIFT and PolyPhen-2.
+
+The Script "Prepare and shape SIFT and PolyPhen2 outputs" was used to shape SIFT and PolyPhen-2 outputs in a format suitable to run the rest of the model.
+
+
+The Sript "Prepare datasets tables for the model" is used to shape the different datasets (ClinVar and Waters et al.) to extract the variants use to train and test the model.
+
+The Sript "Prepare Features" is used to shape the different features from AlphaFold and neXtProt into matrix which were used in the model.
+
+The Sript "Create_model_ProFeat" creates the models ProFeaTrOL, run them and save outputs.
+
+The Sript "Prepare predictions in datasets" is used to aggregate the different predictions from the model.
+
+The Sript "Prediction with adapted threshold" is used to adapt the threshold by which a variant is predicted as benign or deleterious based on optimal Younden's coefficients computed.
+
+The Sript "Comparison_clinvars_and_clinvar_vs_water" is used to compare the results obtained on variants VUS in 2015 and non VUS in 2025 (figure 5).
+
+The Sript "Create_clinvar 2015 confusion matrix" is used to create confusion matrix associated with figure 5.
+
+The Sript "Creation confusion matrix" is used to create confusion matrix associated with figures 2,3 and 4.
+
+The Sript "Creation Figures" is used to produce most figures (note, these are "raw" figures, final figures were often reshaped on BioRender).
+
+The Sripts "Figure Heatmap" and "Figure heatmap no scores" are used to produce the heatmap figures to analyse spots on the protein where mutations occurs (note: only figures produced in Figure heatmap no scores were kept for the paper).
 
 ____________________________________________________________________________________________________________
 
 # How to run the whole ProFeaTrOL workflow:
 
-The PATH of the input and outputs files needs to be set to PATH/TO/FILE/XXXX
+The PATH of the input and outputs files needs to be set to PATH/TO/PROFEATROL/
 
-To run ProFeaTrOL from the start, you will need to run first .... to XXXX
+To run ProFeaTrOL from the start, you will need to run first "Prepare and shape SIFT and PolyPhen2 outputs" to shape the SIFT and PolyPhen-2 outputs in a suitable format.
+You then need to run "Prepare datasets tables for the model" and "Prepare Features" to prepare the datasets variants and knowledge bases features in a suitable format.
+
+"Create_model_ProFeat" is then used to run the main ProFeaTrOL workflow. It's outputs files are aggregated by "Prepare predictions in datasets" and the thresholds adapted and optimized with "Prediction with adapted threshold".
+
+"Comparison_clinvars_and_clinvar_vs_water" can then be used for the figure 5's comparisons.
+
+"Create_clinvar 2015 confusion matrix", "Creation confusion matrix", "Creation Figures", "Figure Heatmap" and "Figure heatmap no scores" can then be used to create the different figures.
 
 
-
-The files contained in ..... WERE NOT produced in r, but downloaded from either ClinVar, Waters et al. publication, SIFT, PolyPhen-2 or AlphaFold2. 
+Several folders contains either files produced by ProFeaTrOL or external tools (ClinVar, SIFT,PolyPhen-2) as explained above.
 
 _____________________________________
 
@@ -45,7 +92,7 @@ AlphaFold2
 _____________________________________
 # Citations:
 
-ProFeaTrOL doi
+ProFeaTrOL
 
 
 
