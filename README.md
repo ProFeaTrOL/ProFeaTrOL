@@ -33,30 +33,30 @@ ________________________________________________________________________________
 
 # Scripts:
 
-The Script ***Create Polyphen2 inputs*** was used to generate input files which can be used to run SIFT and PolyPhen-2.
+The script ***Create Polyphen2 inputs*** was used to generate input files which can be used to run SIFT and PolyPhen-2.
 
-The Script ***Prepare and shape SIFT and PolyPhen2 outputs*** was used to shape SIFT and PolyPhen-2 outputs in a format suitable to run the rest of the model.
+The script ***Prepare and shape SIFT and PolyPhen2 outputs*** was used to shape SIFT and PolyPhen-2 outputs in a format suitable to run the rest of the model.
 
 
-The Sript ***Prepare datasets tables for the model*** is used to shape the different datasets (ClinVar and Waters et al.) to extract the variants use to train and test the model.
+The script ***Prepare datasets tables for the model*** is used to shape the different datasets (ClinVar and Waters et al.) to extract the variants use to train and test the model.
 
-The Sript ***Prepare Features*** is used to shape the different features from AlphaFold and neXtProt into matrix which were used in the model.
+The script ***Prepare Features*** is used to shape the different features from AlphaFold and neXtProt into matrix which were used in the model.
 
-The Sript ***Create_model_ProFeat*** creates the models ProFeaTrOL, run them and save outputs.
+The script ***Create_model_ProFeat*** creates the models ProFeaTrOL, run them and save outputs.
 
-The Sript ***Prepare predictions in datasets*** is used to aggregate the different predictions from the model.
+The script ***Prepare predictions in datasets*** is used to aggregate the different predictions from the model.
 
-The Sript ***Prediction with adapted threshold*** is used to adapt the threshold by which a variant is predicted as benign or deleterious based on optimal Younden's coefficients computed.
+The script ***Prediction with adapted threshold*** is used to adapt the threshold by which a variant is predicted as benign or deleterious based on optimal Younden's coefficients computed.
 
-The Sript ***Comparison_clinvars_and_clinvar_vs_water*** is used to compare the results obtained on variants VUS in 2015 and non VUS in 2025 (figure 5).
+The script ***Comparison_clinvars_and_clinvar_vs_water*** is used to compare the results obtained on variants VUS in 2015 and non VUS in 2025 (figure 5).
 
-The Sript ***Create_clinvar 2015 confusion matrix*** is used to create confusion matrix associated with figure 5.
+The script ***Create_clinvar 2015 confusion matrix*** is used to create confusion matrix associated with figure 5.
 
-The Sript ***Creation confusion matrix*** is used to create confusion matrix associated with figures 2,3 and 4.
+The script ***Creation confusion matrix*** is used to create confusion matrix associated with figures 2,3 and 4.
 
-The Sript ***Creation Figures*** is used to produce most figures (note, these are "raw" figures, final figures were often reshaped on BioRender).
+The script ***Creation Figures*** is used to produce most figures (note, these are "raw" figures, final figures were often reshaped on BioRender).
 
-The Sripts ***Figure Heatmap*** and ***Figure heatmap no scores*** are used to produce the heatmap figures to analyse spots on the protein where mutations occurs (note: only figures produced in Figure heatmap no scores were kept for the paper).
+The scripts ***Figure Heatmap*** and ***Figure heatmap no scores*** are used to produce the heatmap figures to analyse spots on the protein where mutations occurs (note: only figures produced in Figure heatmap no scores were kept for the paper).
 
 ____________________________________________________________________________________________________________
 
