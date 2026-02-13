@@ -12,7 +12,7 @@ The folder "Input_files" contains Waters et al and ClinVar's variants files, dow
 
 The folder "Structural DSSP data" contains structural data obtained from AlphaFold and the reshaped data after applying DSSP.
 
-The folder "ComParison_with_old_ClinVar" contains 2015 clinvar's data and the results of the analysis used in figure 5. NOTE: The file "variant_summary.txt" wasn't added to github (too heavy, ~90MB). It contains ClinVar's 2015 variants informations and may be sent on request.
+The folder "ComParison_with_old_ClinVar" contains 2015 clinvar's data and the results of the analysis used in figure 5. NOTE: The file "variant_summary.txt" wasn't added to github (too heavy, ~90MB). It contains ClinVar's 2015 variants informations and may be sent on request. It can also be downloaded among the older clinvar's versions.
 
 The folder "SIFT_PolyPhen2_outputs" contains SIFT and PolyPhen-2 outputs (and input files), raw and with adapted format.
 
