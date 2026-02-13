@@ -18,11 +18,11 @@ The folder ***SIFT_PolyPhen2_outputs*** contains SIFT and PolyPhen-2 outputs (an
 
 The folder ***Data_for_model*** contains the variants from Waters et al and ClinVar, and their associated features from neXtProt and AlphaFold, in a format suitable to run ProfeaTrOL.
 
-The folder ***Predictions_raw*** contains raw predictions of ProFeaTrOL.
+The folder ***Predictions_raw*** contains raw predictions of the different ProFeaTrOL models.
 
 The folder ***Output_models_saved*** contains the models (ProfeaTrOL,...) saved.
 
-The folder ***Predictions*** contains aggregated raw predictions of ProFeaTrOL.
+The folder ***Predictions*** contains aggregated raw predictions (different ProFeaTrOL models aggregated toguether).
 
 The folder ***Predictions_with_adapted_thresholds*** contains predictions of ProFeaTrOL after adapting thresholds.
 
