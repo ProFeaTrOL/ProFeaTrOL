@@ -6,7 +6,7 @@ ________________________________________________________________________________
 
 # This repository contains the following folders:
 
-The folder "Features" contains neXtProt features (parsed and the original onesfrom the databases). Note, the "original" files of neXtProt were produced after filtering the database with the two small sripts (bash and R) in the same folder.
+The folder "Features" contains neXtProt features (parsed and the original onesfrom the databases). Note, the "original" files of neXtProt were produced after filtering the database with the two small sripts (bash and R) contained in this folder.
 
 The folder "Input_files" contains Waters et al and ClinVar's variants files, downloaded from the publication and ClinVar's repository.
 
