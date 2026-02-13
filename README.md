@@ -56,7 +56,7 @@ The script ***Creation confusion matrix*** is used to create confusion matrix as
 
 The script ***Creation Figures*** is used to produce the majority of the figures.
 
-The scripts ***Figure Heatmap*** and ***Figure heatmap no scores*** are used to produce the heatmap figures to analyse spots on the protein where mutations occurs (note: only figures produced in Figure heatmap no scores were kept for the paper).
+The scripts ***Figure Heatmap*** and ***Figure heatmap no scores*** are used for figure 2C, S7 and S16 (note: only figures produced in Figure heatmap no scores were kept for the paper).
 
 ____________________________________________________________________________________________________________
 
