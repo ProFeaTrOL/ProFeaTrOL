@@ -22,7 +22,7 @@ The folder ***Predictions_raw*** contains raw predictions of ProFeaTrOL.
 
 The folder ***Output_models_saved*** contains the models (ProfeaTrOL,...) saved.
 
-The folder ***Predictions*** contains aggregated predictions of ProFeaTrOL.
+The folder ***Predictions*** contains aggregated raw predictions of ProFeaTrOL.
 
 The folder ***Predictions_with_adapted_thresholds*** contains predictions of ProFeaTrOL after adapting thresholds.
 
