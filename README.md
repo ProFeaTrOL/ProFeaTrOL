@@ -1,5 +1,5 @@
 # ProFeaTrOL
-*Protein Features Trained model for Oncogenicity Likelihood* (ProFeaTrOL) is a variant effect prediction model based on protein features (e.g. interacting regions, PTM sites,...) reported in knowledge bases and can predict if a variant is likely to be benign or pathogenic. This repository DOES NOT contain a ready to run package, but r files used to create it.
+*Protein Features Trained model for Oncogenicity Likelihood* (ProFeaTrOL) is a variant effect prediction model based on protein features (e.g. interacting regions, PTM sites,...) reported in knowledge bases (AlphaFold, neXtProt). This repository contains the R files used to create it.
 
 __________________________________________________________________________________________________________
 
