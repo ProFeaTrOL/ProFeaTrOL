@@ -60,7 +60,7 @@ The scripts ***Figure Heatmap*** and ***Figure heatmap no scores*** are used for
 
 ____________________________________________________________________________________________________________
 
-# How to run ProFeaTrOL workflow:
+# How to run the ProFeaTrOL workflow:
 
 The PATH of the input and outputs files needs to be set to **PATH/TO/PROFEATROL/**
 
