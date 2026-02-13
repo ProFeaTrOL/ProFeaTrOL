@@ -78,8 +78,6 @@ You then need to run ***Prepare datasets tables for the model*** and ***Prepare 
 ***Create_clinvar 2015 confusion matrix***, ***Creation confusion matrix***, ***Creation Figures***, ***Figure Heatmap*** and ***Figure heatmap no scores*** can then be used to create the different figures.
 
 
-Several folders contains either files produced by ProFeaTrOL or external tools (ClinVar, SIFT,PolyPhen-2) as explained above.
-
 _____________________________________
 
 # References used:
