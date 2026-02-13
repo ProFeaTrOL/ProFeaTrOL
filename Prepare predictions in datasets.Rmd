@@ -1,0 +1,292 @@
+---
+title: "Shape predictions"
+output: html_document
+date: "2025-09-30"
+---
+
+
+### SIMPLIFICATION: we here put the results together
+
+Several models were created. Here, we will put together the output by different models 
+obtained (Ex: BAP1 validation: we put together ProFeat, ProFeat+, ProFeat specific for BAP1 and ProFeat+ specific for Bap1)
+
+We also add here predictions by SIFT and PP2 that are used for comparison.
+
+Set libraries and output directory
+```{r}
+OutPut_directory = "PATH/TO/PROFEATROL/Predictions"
+SIFT_PolyPhen2_outputs = "PATH/TO/PROFEATROL/SIFT_PolyPhen2_outputs"
+Predictions_raw_for_input = "PATH/TO/PROFEATROL/Predictions_raw"
+```
+
+
+Open the different files with ProFeat predictions that we are "merging" here.
+
+```{r}
+setwd(Predictions_raw_for_input)
+
+# BAP1 TRAINING
+TRAINING_Profeat_BAP1 = read.table("TRAINING_Profeat_BAP1.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_Profeat_plus_BAP1 = read.table("TRAINING_Profeat_plus_BAP1.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_Profeat_BAP1_expanded = read.table("TRAINING_Profeat_BAP1_expanded.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_Profeat_plus_BAP1_expanded = read.table("TRAINING_Profeat_plus_BAP1_expanded.tsv",sep = "\t",header = TRUE,quote = "")
+
+# BAP1 VALIDATION
+VALIDATION_Profeat_BAP1 = read.table("VALIDATION_Profeat_BAP1.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_Profeat_plus_BAP1 = read.table("VALIDATION_Profeat_plus_BAP1.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_Profeat_BAP1_expanded = read.table("VALIDATION_Profeat_BAP1_expanded.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_Profeat_plus_BAP1_expanded = read.table("VALIDATION_Profeat_plus_BAP1_expanded.tsv",sep = "\t",header = TRUE,quote = "")
+
+# BAP1 TESTING
+TESTING_Profeat_BAP1 = read.table("TESTING_Profeat_BAP1.tsv",sep = "\t",header = TRUE,quote = "")
+TESTING_Profeat_plus_BAP1 = read.table("TESTING_Profeat_plus_BAP1.tsv",sep = "\t",header = TRUE,quote = "")
+TESTING_Profeat_BAP1_expanded = read.table("TESTING_Profeat_BAP1_expanded.tsv",sep = "\t",header = TRUE,quote = "")
+TESTING_Profeat_plus_BAP1_expanded = read.table("TESTING_Profeat_plus_BAP1_expanded.tsv",sep = "\t",header = TRUE,quote = "")
+
+# BRCA1 (VALIDATION)
+BRCA1_Profeat_BAP1_expanded = read.table("BRCA1_Profeat_BAP1_expanded.tsv",sep = "\t",header = TRUE,quote = "")
+BRCA1_Profeat_plus_BAP1_expanded = read.table("BRCA1_Profeat_plus_BAP1_expanded.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_Profeat_BRCA1 = read.table("VALIDATION_Profeat_BRCA1.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_Profeat_plus_BRCA1 = read.table("VALIDATION_Profeat_plus_BRCA1.tsv",sep = "\t",header = TRUE,quote = "")
+
+# P53 (VALIDATION)
+P53_Profeat_BAP1_expanded = read.table("P53_Profeat_BAP1_expanded.tsv",sep = "\t",header = TRUE,quote = "")
+P53_Profeat_plus_BAP1_expanded = read.table("P53_Profeat_plus_BAP1_expanded.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_Profeat_TP53 = read.table("VALIDATION_Profeat_TP53.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_Profeat_plus_TP53 = read.table("VALIDATION_Profeat_plus_TP53.tsv",sep = "\t",header = TRUE,quote = "")
+
+# BRCA1 TRAINING
+TRAINING_Profeat_BRCA1 = read.table("TRAINING_Profeat_BRCA1.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_Profeat_plus_BRCA1 = read.table("TRAINING_Profeat_plus_BRCA1.tsv",sep = "\t",header = TRUE,quote = "")
+
+# TP53 TRAINING
+TRAINING_Profeat_TP53 = read.table("TRAINING_Profeat_TP53.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_Profeat_plus_TP53 = read.table("TRAINING_Profeat_plus_TP53.tsv",sep = "\t",header = TRUE,quote = "")
+
+
+```
+
+
+Open the predictions from Sift and PolyPhen2
+
+```{r}
+setwd(SIFT_PolyPhen2_outputs)
+
+SIFT_bap1 = read.table("SIFT_bap1.tsv",sep = "\t",header = TRUE,quote = "")
+POLYPHEN_bap1 = read.table("PolyPhen2_bap1.tsv",sep = "\t",header = TRUE,quote = "")
+
+SIFT_p53 = read.table("SIFT_p53.tsv",sep = "\t",header = TRUE,quote = "")
+POLYPHEN_p53 = read.table("PolyPhen2_p53.tsv",sep = "\t",header = TRUE,quote = "")
+
+SIFT_brca1 = read.table("SIFT_brca1.tsv",sep = "\t",header = TRUE,quote = "")
+POLYPHEN_brca1 = read.table("PolyPhen2_brca1.tsv",sep = "\t",header = TRUE,quote = "")
+```
+
+
+CREATE TRAINING BAP1
+```{r}
+
+TRAINING_BAP1 = TRAINING_Profeat_BAP1[c("VARIANT","functional_classification")]
+
+TRAINING_BAP1$ProFeat = TRAINING_Profeat_BAP1$ProFeat
+TRAINING_BAP1$ProFeat_proba = TRAINING_Profeat_BAP1$ProFeat_proba.DELETERIOUS
+
+TRAINING_BAP1$ProFeat_plus = TRAINING_Profeat_plus_BAP1$ProFeat
+TRAINING_BAP1$ProFeat_plus_proba = TRAINING_Profeat_plus_BAP1$ProFeat_proba.DELETERIOUS
+  
+TRAINING_BAP1$ProFeat_expanded = TRAINING_Profeat_BAP1_expanded$ProFeat
+TRAINING_BAP1$ProFeat_expanded_proba = TRAINING_Profeat_BAP1_expanded$ProFeat_proba.DELETERIOUS
+  
+TRAINING_BAP1$ProFeat_plus_expanded = TRAINING_Profeat_plus_BAP1_expanded$ProFeat
+TRAINING_BAP1$ProFeat_plus_expanded_proba =  TRAINING_Profeat_plus_BAP1_expanded$ProFeat_proba.DELETERIOUS
+
+# Add now Sift and PolyPhen2 predictions
+
+TRAINING_BAP1$SIFT = SIFT_bap1$Prediction[match(TRAINING_BAP1$VARIANT,SIFT_bap1$VARIANT)]
+TRAINING_BAP1$SIFT_proba = SIFT_bap1$Probability[match(TRAINING_BAP1$VARIANT,SIFT_bap1$VARIANT)]
+
+TRAINING_BAP1$PP2 = POLYPHEN_bap1$Prediction[match(TRAINING_BAP1$VARIANT,POLYPHEN_bap1$VARIANT)]
+TRAINING_BAP1$PP2_proba = POLYPHEN_bap1$pph2_prob[match(TRAINING_BAP1$VARIANT,POLYPHEN_bap1$VARIANT)]
+
+```
+
+
+CREATE VALIDATION BAP1
+```{r}
+VALIDATION_BAP1 = VALIDATION_Profeat_BAP1[c("VARIANT","functional_classification")]
+
+VALIDATION_BAP1$ProFeat = VALIDATION_Profeat_BAP1$ProFeat
+VALIDATION_BAP1$ProFeat_proba = VALIDATION_Profeat_BAP1$ProFeat_proba.DELETERIOUS
+
+VALIDATION_BAP1$ProFeat_plus = VALIDATION_Profeat_plus_BAP1$ProFeat
+VALIDATION_BAP1$ProFeat_plus_proba = VALIDATION_Profeat_plus_BAP1$ProFeat_proba.DELETERIOUS
+  
+VALIDATION_BAP1$ProFeat_expanded = VALIDATION_Profeat_BAP1_expanded$ProFeat
+VALIDATION_BAP1$ProFeat_expanded_proba = VALIDATION_Profeat_BAP1_expanded$ProFeat_proba.DELETERIOUS
+  
+VALIDATION_BAP1$ProFeat_plus_expanded = VALIDATION_Profeat_plus_BAP1_expanded$ProFeat
+VALIDATION_BAP1$ProFeat_plus_expanded_proba =  VALIDATION_Profeat_plus_BAP1_expanded$ProFeat_proba.DELETERIOUS
+
+# Add now Sift and PolyPhen2 predictions
+
+VALIDATION_BAP1$SIFT = SIFT_bap1$Prediction[match(VALIDATION_BAP1$VARIANT,SIFT_bap1$VARIANT)]
+VALIDATION_BAP1$SIFT_proba = SIFT_bap1$Probability[match(VALIDATION_BAP1$VARIANT,SIFT_bap1$VARIANT)]
+
+VALIDATION_BAP1$PP2 = POLYPHEN_bap1$Prediction[match(VALIDATION_BAP1$VARIANT,POLYPHEN_bap1$VARIANT)]
+VALIDATION_BAP1$PP2_proba = POLYPHEN_bap1$pph2_prob[match(VALIDATION_BAP1$VARIANT,POLYPHEN_bap1$VARIANT)]
+```
+
+
+CREATE TESTING BAP1
+```{r}
+
+TESTING_BAP1 = TESTING_Profeat_BAP1[c("VARIANT","functional_classification")]
+
+TESTING_BAP1$ProFeat = TESTING_Profeat_BAP1$ProFeat
+TESTING_BAP1$ProFeat_proba = TESTING_Profeat_BAP1$ProFeat_proba.DELETERIOUS
+
+TESTING_BAP1$ProFeat_plus = TESTING_Profeat_plus_BAP1$ProFeat
+TESTING_BAP1$ProFeat_plus_proba = TESTING_Profeat_plus_BAP1$ProFeat_proba.DELETERIOUS
+  
+TESTING_BAP1$ProFeat_expanded = TESTING_Profeat_BAP1_expanded$ProFeat
+TESTING_BAP1$ProFeat_expanded_proba = TESTING_Profeat_BAP1_expanded$ProFeat_proba.DELETERIOUS
+  
+TESTING_BAP1$ProFeat_plus_expanded = TESTING_Profeat_plus_BAP1_expanded$ProFeat
+TESTING_BAP1$ProFeat_plus_expanded_proba =  TESTING_Profeat_plus_BAP1_expanded$ProFeat_proba.DELETERIOUS
+
+# Add now Sift and PolyPhen2 predictions
+
+TESTING_BAP1$SIFT = SIFT_bap1$Prediction[match(TESTING_BAP1$VARIANT,SIFT_bap1$VARIANT)]
+TESTING_BAP1$SIFT_proba = SIFT_bap1$Probability[match(TESTING_BAP1$VARIANT,SIFT_bap1$VARIANT)]
+
+TESTING_BAP1$PP2 = POLYPHEN_bap1$Prediction[match(TESTING_BAP1$VARIANT,POLYPHEN_bap1$VARIANT)]
+TESTING_BAP1$PP2_proba = POLYPHEN_bap1$pph2_prob[match(TESTING_BAP1$VARIANT,POLYPHEN_bap1$VARIANT)]
+
+```
+
+
+
+
+
+
+CREATE BRCA1 TRAINING
+```{r}
+TRAINING_BRCA1 = TRAINING_Profeat_BRCA1[c("VARIANT","functional_classification")]
+
+TRAINING_BRCA1$ProFeat_retrained = TRAINING_Profeat_BRCA1$ProFeat
+TRAINING_BRCA1$ProFeat_retrained_proba = TRAINING_Profeat_BRCA1$ProFeat_proba.DELETERIOUS
+
+TRAINING_BRCA1$ProFeat_retrained_plus = TRAINING_Profeat_plus_BRCA1$ProFeat
+TRAINING_BRCA1$ProFeat_retrained_plus_proba = TRAINING_Profeat_plus_BRCA1$ProFeat_proba.DELETERIOUS
+
+
+# Add now Sift and PolyPhen2 predictions
+
+TRAINING_BRCA1$SIFT = SIFT_brca1$Prediction[match(TRAINING_BRCA1$VARIANT,SIFT_brca1$VARIANT)]
+TRAINING_BRCA1$SIFT_proba = SIFT_brca1$Probability[match(TRAINING_BRCA1$VARIANT,SIFT_brca1$VARIANT)]
+
+TRAINING_BRCA1$PP2 = POLYPHEN_brca1$Prediction[match(TRAINING_BRCA1$VARIANT,POLYPHEN_brca1$VARIANT)]
+TRAINING_BRCA1$PP2_proba = POLYPHEN_brca1$pph2_prob[match(TRAINING_BRCA1$VARIANT,POLYPHEN_brca1$VARIANT)]
+```
+
+
+
+CREATE BRCA1 VALIDATION
+```{r}
+VALIDATION_BRCA1 = BRCA1_Profeat_BAP1_expanded[c("VARIANT","functional_classification")]
+
+VALIDATION_BRCA1$ProFeat_expanded = BRCA1_Profeat_BAP1_expanded$ProFeat
+VALIDATION_BRCA1$ProFeat_expanded_proba = BRCA1_Profeat_BAP1_expanded$ProFeat_proba.DELETERIOUS
+
+VALIDATION_BRCA1$ProFeat_plus_expanded = BRCA1_Profeat_plus_BAP1_expanded$ProFeat
+VALIDATION_BRCA1$ProFeat_plus_expanded_proba = BRCA1_Profeat_plus_BAP1_expanded$ProFeat_proba.DELETERIOUS
+
+
+
+VALIDATION_BRCA1$ProFeat_retrained = VALIDATION_Profeat_BRCA1$ProFeat
+VALIDATION_BRCA1$ProFeat_retrained_proba = VALIDATION_Profeat_BRCA1$ProFeat_proba.DELETERIOUS
+
+VALIDATION_BRCA1$ProFeat_retrained_plus = VALIDATION_Profeat_plus_BRCA1$ProFeat
+VALIDATION_BRCA1$ProFeat_retrained_plus_proba = VALIDATION_Profeat_plus_BRCA1$ProFeat_proba.DELETERIOUS
+
+
+# Add now Sift and PolyPhen2 predictions
+
+VALIDATION_BRCA1$SIFT = SIFT_brca1$Prediction[match(VALIDATION_BRCA1$VARIANT,SIFT_brca1$VARIANT)]
+VALIDATION_BRCA1$SIFT_proba = SIFT_brca1$Probability[match(VALIDATION_BRCA1$VARIANT,SIFT_brca1$VARIANT)]
+
+VALIDATION_BRCA1$PP2 = POLYPHEN_brca1$Prediction[match(VALIDATION_BRCA1$VARIANT,POLYPHEN_brca1$VARIANT)]
+VALIDATION_BRCA1$PP2_proba = POLYPHEN_brca1$pph2_prob[match(VALIDATION_BRCA1$VARIANT,POLYPHEN_brca1$VARIANT)]
+```
+
+
+
+
+CREATE TP53 TRAINING
+```{r}
+TRAINING_TP53 = TRAINING_Profeat_TP53[c("VARIANT","functional_classification")]
+
+TRAINING_TP53$ProFeat_retrained = TRAINING_Profeat_TP53$ProFeat
+TRAINING_TP53$ProFeat_retrained_proba = TRAINING_Profeat_TP53$ProFeat_proba.DELETERIOUS
+
+TRAINING_TP53$ProFeat_retrained_plus = TRAINING_Profeat_plus_TP53$ProFeat
+TRAINING_TP53$ProFeat_retrained_plus_proba = TRAINING_Profeat_plus_TP53$ProFeat_proba.DELETERIOUS
+
+
+# Add now Sift and PolyPhen2 predictions
+
+TRAINING_TP53$SIFT = SIFT_p53$Prediction[match(TRAINING_TP53$VARIANT,SIFT_p53$VARIANT)]
+TRAINING_TP53$SIFT_proba = SIFT_p53$Probability[match(TRAINING_TP53$VARIANT,SIFT_p53$VARIANT)]
+
+TRAINING_TP53$PP2 = POLYPHEN_p53$Prediction[match(TRAINING_TP53$VARIANT,POLYPHEN_p53$VARIANT)]
+TRAINING_TP53$PP2_proba = POLYPHEN_p53$pph2_prob[match(TRAINING_TP53$VARIANT,POLYPHEN_p53$VARIANT)]
+```
+
+
+
+CREATE TP53 VALIDATION
+```{r}
+VALIDATION_TP53 = P53_Profeat_BAP1_expanded[c("VARIANT","functional_classification")]
+
+VALIDATION_TP53$ProFeat_expanded = P53_Profeat_BAP1_expanded$ProFeat
+VALIDATION_TP53$ProFeat_expanded_proba = P53_Profeat_BAP1_expanded$ProFeat_proba.DELETERIOUS
+
+VALIDATION_TP53$ProFeat_plus_expanded = P53_Profeat_plus_BAP1_expanded$ProFeat
+VALIDATION_TP53$ProFeat_plus_expanded_proba = P53_Profeat_plus_BAP1_expanded$ProFeat_proba.DELETERIOUS
+
+
+
+VALIDATION_TP53$ProFeat_retrained = VALIDATION_Profeat_TP53$ProFeat
+VALIDATION_TP53$ProFeat_retrained_proba = VALIDATION_Profeat_TP53$ProFeat_proba.DELETERIOUS
+
+VALIDATION_TP53$ProFeat_retrained_plus = VALIDATION_Profeat_plus_TP53$ProFeat
+VALIDATION_TP53$ProFeat_retrained_plus_proba = VALIDATION_Profeat_plus_TP53$ProFeat_proba.DELETERIOUS
+
+
+# Add now Sift and PolyPhen2 predictions
+
+VALIDATION_TP53$SIFT = SIFT_p53$Prediction[match(VALIDATION_TP53$VARIANT,SIFT_p53$VARIANT)]
+VALIDATION_TP53$SIFT_proba = SIFT_p53$Probability[match(VALIDATION_TP53$VARIANT,SIFT_p53$VARIANT)]
+
+VALIDATION_TP53$PP2 = POLYPHEN_p53$Prediction[match(VALIDATION_TP53$VARIANT,POLYPHEN_p53$VARIANT)]
+VALIDATION_TP53$PP2_proba = POLYPHEN_p53$pph2_prob[match(VALIDATION_TP53$VARIANT,POLYPHEN_p53$VARIANT)]
+```
+
+
+
+
+We now save the output in OUTPUT DIRECTORY
+
+```{r}
+
+setwd(OutPut_directory)
+
+write.table(TRAINING_BAP1,"TRAINING_BAP1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION_BAP1,"VALIDATION_BAP1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(TESTING_BAP1,"TESTING_BAP1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(TRAINING_BRCA1,"TRAINING_BRCA1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION_BRCA1,"VALIDATION_BRCA1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(TRAINING_TP53,"TRAINING_TP53.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION_TP53,"VALIDATION_TP53.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+```
+
