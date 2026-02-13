@@ -64,7 +64,7 @@ ________________________________________________________________________________
 
 The PATH of the input and outputs files needs to be set to **PATH/TO/PROFEATROL/**
 
-To run ProFeaTrOL from the start, you will need to run first ***Prepare and shape SIFT and PolyPhen2 outputs*** to shape the SIFT and PolyPhen-2 outputs in a suitable format.
+To run ProFeaTrOL, you will need to run first ***Prepare and shape SIFT and PolyPhen2 outputs*** to shape the SIFT and PolyPhen-2 outputs in a suitable format.
 You then need to run ***Prepare datasets tables for the model*** and ***Prepare Features*** to prepare the datasets variants and knowledge bases features in a suitable format.
 
 ***Create_model_ProFeat*** is then used to run the main ProFeaTrOL workflow. It's outputs files are aggregated by ***Prepare predictions in datasets*** and the thresholds adapted and optimized with ***Prediction with adapted threshold***.
