@@ -80,7 +80,7 @@ You then need to run ***Prepare datasets tables for the model*** and ***Prepare 
 
 _____________________________________
 
-# References used:
+# References :
 
 **SIFT:** Pauline C Ng  et al. SIFT: Predicting amino acid changes that affect protein function. Nucleic Acids Res. 2003 Jul 1;31(13):3812-4. 
 
@@ -94,13 +94,6 @@ _____________________________________
 
 **neXtProt:** Lydie Lane et al. neXtProt: a knowledge platform for human proteins. Nucleic Acids Res. 2012 Jan;40(Database issue):D76-83. 
 
-
-
-
-_____________________________________
-# Citations:
-
-ProFeaTrOL
 
 
 
