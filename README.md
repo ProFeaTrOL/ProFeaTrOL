@@ -71,7 +71,7 @@ You will need to run first ***Prepare and shape SIFT and PolyPhen2 outputs*** to
 
 You then need to run ***Prepare datasets tables for the model*** and ***Prepare Features*** to prepare the datasets variants and knowledge bases features in a suitable format.
 
-***Create_model_ProFeat*** is then used to run the main ProFeaTrOL workflow. It's outputs files are aggregated by ***Prepare predictions in datasets*** and the thresholds adapted and optimized with ***Prediction with adapted threshold***.
+***Create_model_ProFeat*** is then used to run the main ProFeaTrOL workflow. Its output files are aggregated by ***Prepare predictions in datasets*** and the thresholds adapted and optimized with ***Prediction with adapted threshold***.
 
 ***Comparison_clinvars_and_clinvar_vs_water*** can then be used for the figure 5's comparisons.
 
