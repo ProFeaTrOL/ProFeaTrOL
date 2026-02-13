@@ -67,7 +67,7 @@ The PATH of the input and outputs files needs to be set to **PATH/TO/PROFEATROL/
 To run the ProFeaTrOL workflow:
 
 
-You will need to run first ***Prepare and shape SIFT and PolyPhen2 outputs*** to obtain the suitable format of SIFT and PolyPhen-2 outputs in a suitable format.
+You will need to run first ***Prepare and shape SIFT and PolyPhen2 outputs*** to obtain SIFT and PolyPhen-2 outputs in a suitable format.
 
 You then need to run ***Prepare datasets tables for the model*** and ***Prepare Features*** to prepare the datasets variants and knowledge bases features in a suitable format.
 
