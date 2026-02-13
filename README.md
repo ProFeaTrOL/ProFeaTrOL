@@ -54,7 +54,7 @@ The script ***Create_clinvar 2015 confusion matrix*** is used to create confusio
 
 The script ***Creation confusion matrix*** is used to create confusion matrix associated with figures 2,3 and 4.
 
-The script ***Creation Figures*** is used to produce most figures.
+The script ***Creation Figures*** is used to produce the majority of the figures.
 
 The scripts ***Figure Heatmap*** and ***Figure heatmap no scores*** are used to produce the heatmap figures to analyse spots on the protein where mutations occurs (note: only figures produced in Figure heatmap no scores were kept for the paper).
 
