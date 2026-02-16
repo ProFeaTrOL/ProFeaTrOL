@@ -69,7 +69,7 @@ To run the ProFeaTrOL workflow:
 
 You will need to run first ***Prepare and shape SIFT and PolyPhen2 outputs*** to obtain SIFT and PolyPhen-2 outputs in a suitable format.
 
-You then need to run ***Prepare datasets tables for the model*** and ***Prepare Features*** to prepare the datasets variants and knowledge bases features in a suitable format.
+You then need to run ***Prepare Features*** and ***Prepare datasets tables for the model*** to prepare the datasets variants and knowledge bases features in a suitable format.
 
 ***Create_model_ProFeat*** is then used to run the main ProFeaTrOL workflow. Its output files are aggregated by ***Prepare predictions in datasets*** and the thresholds are adapted and optimized with ***Prediction with adapted threshold***.
 
