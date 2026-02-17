@@ -1,0 +1,717 @@
+---
+title: "Create ProFeat Models"
+output: html_document
+date: "2025-09-29"
+---
+
+### THIS SCRIPT IS USED TO CREATE THE MODELS
+
+Prepare packages and set a specific seed for reproducibility
+
+Use the following to install xgboost
+require(devtools)
+install_version("xgboost", version = "1.7.11.1", repos = "http://cran.us.r-project.org")
+
+```{r}
+library(xgboost) #### WARNING: Needs version 1.7.11.1 as recent version of xgboost might not be compatible with caret 7.0.1
+xgb.set.config(verbosity = 0) ### SUPPRESS WARNING FROM XGBOOST ABOUT DEPRECATED FUNCTION
+library(caret)
+library(rpart)
+library(rpart.plot)
+library(ggplot2)
+library(gridExtra)
+library(viridis)
+
+set.seed(20250813)
+```
+
+Import directories
+```{r}
+Output_files = "PATH/TO/PROFEATROL/Predictions_raw"
+OUTPUT_MODELS = "PATH/TO/PROFEATROL/Output_models_saved"
+INPUT_VARIANTS = "PATH/TO/PROFEATROL/Data_for_model"
+```
+
+Load files to create and run models. In Total, 8 models will be created.
+
+```{r}
+
+setwd(INPUT_VARIANTS)
+
+
+BRCA1_TRAINING = read.table("BRCA1_TRAINING.tsv",sep = "\t",header = TRUE,quote = "")
+BRCA1_VALIDATION = read.table("BRCA1_VALIDATION.tsv",sep = "\t",header = TRUE,quote = "")
+
+TP53_TRAINING = read.table("TP53_TRAINING.tsv",sep = "\t",header = TRUE,quote = "")
+TP53_VALIDATION = read.table("TP53_VALIDATION.tsv",sep = "\t",header = TRUE,quote = "")
+
+BAP1_TRAINING = read.table("BAP1_TRAINING.tsv",sep = "\t",header = TRUE,quote = "")
+BAP1_VALIDATION = read.table("BAP1_VALIDATION.tsv",sep = "\t",header = TRUE,quote = "")
+
+BAP1_TEST_DATASET = read.table("BAP1_TEST_DATASET.tsv",sep = "\t",header = TRUE,quote = "")
+
+
+### Create for the model with VEP (ProFeat+) applicable on all proteins
+BRCA1_TRAINING_VEP = read.table("BRCA1_TRAINING_VEP.tsv",sep = "\t",header = TRUE,quote = "")
+BRCA1_VALIDATION_VEP = read.table("BRCA1_VALIDATION_VEP.tsv",sep = "\t",header = TRUE,quote = "")
+
+TP53_TRAINING_VEP = read.table("TP53_TRAINING_VEP.tsv",sep = "\t",header = TRUE,quote = "")
+TP53_VALIDATION_VEP = read.table("TP53_VALIDATION_VEP.tsv",sep = "\t",header = TRUE,quote = "")
+
+BAP1_TRAINING_VEP = read.table("BAP1_TRAINING_VEP.tsv",sep = "\t",header = TRUE,quote = "")
+BAP1_VALIDATION_VEP = read.table("BAP1_VALIDATION_VEP.tsv",sep = "\t",header = TRUE,quote = "")
+
+BAP1_TEST_DATASET_VEP = read.table("BAP1_TEST_DATASET_VEP.tsv",sep = "\t",header = TRUE,quote = "")
+
+
+
+
+### Create for the model (ProFeat) applicable on BAP1 only
+
+BAP1_TRAINING_SPECIFIC = read.table("BAP1_TRAINING_SPECIFIC.tsv",sep = "\t",header = TRUE,quote = "")
+BAP1_VALIDATION_SPECIFIC = read.table("BAP1_VALIDATION_SPECIFIC.tsv",sep = "\t",header = TRUE,quote = "")
+
+BAP1_TEST_DATASET_SPECIFIC = read.table("BAP1_TEST_DATASET_SPECIFIC.tsv",sep = "\t",header = TRUE,quote = "")
+
+
+### Create for the model with VEP (ProFeat+) applicable on BAP1 only
+
+BAP1_TRAINING_SPECIFIC_VEP = read.table("BAP1_TRAINING_SPECIFIC_VEP.tsv",sep = "\t",header = TRUE,quote = "")
+BAP1_VALIDATION_SPECIFIC_VEP = read.table("BAP1_VALIDATION_SPECIFIC_VEP.tsv",sep = "\t",header = TRUE,quote = "")
+
+BAP1_TEST_DATASET_SPECIFIC_VEP = read.table("BAP1_TEST_DATASET_SPECIFIC_VEP.tsv",sep = "\t",header = TRUE,quote = "")
+
+```
+
+
+
+
+We use the output files directory as main directory
+
+```{r}
+
+setwd(Output_files)
+```
+
+
+Create The model via this function
+
+```{r seed = 20250813}
+
+
+create_model = function(data){
+    
+### HYPERPARAMETER GRID CREATION: CREATES A MATRIX WITH DIFFERENT VARIABLES COMBINATIONS  
+tunegrid <- expand.grid(
+  nrounds = seq(1,100,by=20),       # Number of boosting iterations (1, 21, 41, 61, 81, 100)
+  max_depth = c(1,5,10),            # Maximum depth of a tree (controls model complexity)
+  eta = seq(0.01,0.5,length.out = 5), # Learning rate (0.01, 0.1325, 0.255, 0.3775, 0.5)
+  gamma = 1,                        # Minimum loss reduction required to make a split
+  colsample_bytree = 1,             # Fraction of features used per tree (1 = all features)
+  min_child_weight = 1,             # Minimum sum of instance weights in a leaf (controls overfitting)
+  subsample = 1                     # Fraction of rows sampled per tree (1 = use all data)
+)
+
+### CROSS VALIDATION: VALIDATION OF THE MODEL
+trcontrol <- trainControl(
+  method = "repeatedcv",    # Use repeated k-fold cross-validation
+  number = 5,               # 5 folds
+  repeats = 5,              # Repeat the process 5 times
+  search = "random",        # Randomly sample combinations of hyperparameters
+  savePredictions = T       # Store predictions from resampling (useful for ensembling or diagnostics)
+)
+
+### TRAINING OF THE ACTUAL MODEL
+
+  xgb_train = train(
+    functional_classification ~ ., # Formula: predict "functional_classification" using all other variables
+    data = data,                   # Training dataset
+    trControl = trcontrol,         # Cross-validation settings
+    tuneGrid = tunegrid,           # Hyperparameter options
+    method = "xgbTree"             # Use XGBoost with decision trees
+  )
+
+return(xgb_train)}
+```
+
+
+WE HERE CREATE A FUNCTION USED TO SHAPE THE PREDICTIONS TO EXPORT THEM
+```{r seed = 20250813}
+
+PREPARE_EXPORT = function(LABEL,table_for_model,pred,pred_proba){
+
+LABEL$functional_classification = table_for_model$functional_classification
+
+LABEL$ProFeat = pred
+LABEL$ProFeat_proba = pred_proba
+
+return(LABEL)}
+
+
+```
+
+
+We now train and apply our models and save the results with different variables
+
+
+PROFEAT BAP1
+```{r seed = 20250813}
+
+setwd(Output_files)
+
+#### WE PREPARE THE DATASETS TO RUN THE MODEL
+
+LABEL_TRAIN = BAP1_TRAINING_SPECIFIC[c("VARIANT","Position")]
+LABEL_VALIDATION = BAP1_VALIDATION_SPECIFIC[c("VARIANT","Position")]
+LABEL_TEST = BAP1_TEST_DATASET_SPECIFIC[c("VARIANT","Position")]
+
+test = BAP1_TEST_DATASET_SPECIFIC[!(names(BAP1_TEST_DATASET_SPECIFIC) %in% c("VARIANT","Position"))]
+validation = BAP1_VALIDATION_SPECIFIC[!(names(BAP1_VALIDATION_SPECIFIC) %in% c("VARIANT","Position"))]
+train = BAP1_TRAINING_SPECIFIC[!(names(BAP1_TRAINING_SPECIFIC) %in% c("VARIANT","Position","protein_position"))]
+
+train$functional_classification = factor(train$functional_classification,levels = c("DELETERIOUS","BENIGN"))
+train$functional_classification = as.factor(train$functional_classification)
+test$functional_classification = as.factor(test$functional_classification)
+validation$functional_classification = as.factor(validation$functional_classification)
+
+#### WE CREATE THE MODEL
+
+Profeat_BAP1 <- create_model(train)#### CREATES THE MODEL
+
+### How did it perform on the different datasets ? Lets find out here
+pred = predict(Profeat_BAP1,train) # On itself
+pred_train = pred
+pred_proba_train = predict(Profeat_BAP1,train,type = "prob")
+
+pred = predict(Profeat_BAP1,validation) # On the validation set
+pred_validation = pred
+pred_proba_validation = predict(Profeat_BAP1,validation,type = "prob")
+
+pred = predict(Profeat_BAP1,test) # On the test set
+pred_test = pred
+pred_proba_test = predict(Profeat_BAP1,test,type = "prob")
+
+#### WE PREPARE THE RESULTS TO EXPORT THEM
+
+
+TRAINING = PREPARE_EXPORT(LABEL_TRAIN,train,pred_train,pred_proba_train)
+TESTING = PREPARE_EXPORT(LABEL_TEST,test,pred_test,pred_proba_test)
+VALIDATION = PREPARE_EXPORT(LABEL_VALIDATION,validation,pred_validation,pred_proba_validation)
+
+#### WE EXPORT THE RESULTS IN TSV FILES
+
+write.table(TRAINING,"TRAINING_Profeat_BAP1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(TESTING,"TESTING_Profeat_BAP1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION,"VALIDATION_Profeat_BAP1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+
+
+```
+
+
+PROFEAT+ BAP1
+```{r seed = 20250813}
+
+setwd(Output_files)
+
+#### WE PREPARE THE DATASETS TO RUN THE MODEL
+
+LABEL_TRAIN = BAP1_TRAINING_SPECIFIC_VEP[c("VARIANT","Position")]
+LABEL_VALIDATION = BAP1_VALIDATION_SPECIFIC_VEP[c("VARIANT","Position")]
+LABEL_TEST = BAP1_TEST_DATASET_SPECIFIC_VEP[c("VARIANT","Position")]
+
+test = BAP1_TEST_DATASET_SPECIFIC_VEP[!(names(BAP1_TEST_DATASET_SPECIFIC_VEP) %in% c("VARIANT","Position"))]
+validation = BAP1_VALIDATION_SPECIFIC_VEP[!(names(BAP1_VALIDATION_SPECIFIC_VEP) %in% c("VARIANT","Position"))]
+train = BAP1_TRAINING_SPECIFIC_VEP[!(names(BAP1_TRAINING_SPECIFIC_VEP) %in% c("VARIANT","Position","protein_position"))]
+
+train$functional_classification = factor(train$functional_classification,levels = c("DELETERIOUS","BENIGN"))
+train$functional_classification = as.factor(train$functional_classification)
+test$functional_classification = as.factor(test$functional_classification)
+validation$functional_classification = as.factor(validation$functional_classification)
+
+#### WE CREATE THE MODEL
+
+Profeat_plus_BAP1 <- create_model(train)#### CREATES THE MODEL
+
+### How did it perform on the different datasets ? Lets find out here
+pred = predict(Profeat_plus_BAP1,train) # On itself
+pred_train = pred
+pred_proba_train = predict(Profeat_plus_BAP1,train,type = "prob")
+
+pred = predict(Profeat_plus_BAP1,validation) # On the validation set
+pred_validation = pred
+pred_proba_validation = predict(Profeat_plus_BAP1,validation,type = "prob")
+
+pred = predict(Profeat_plus_BAP1,test) # On the test set
+pred_test = pred
+pred_proba_test = predict(Profeat_plus_BAP1,test,type = "prob")
+
+#### WE PREPARE THE RESULTS TO EXPORT THEM
+
+
+TRAINING = PREPARE_EXPORT(LABEL_TRAIN,train,pred_train,pred_proba_train)
+TESTING = PREPARE_EXPORT(LABEL_TEST,test,pred_test,pred_proba_test)
+VALIDATION = PREPARE_EXPORT(LABEL_VALIDATION,validation,pred_validation,pred_proba_validation)
+
+#### WE EXPORT THE RESULTS IN TSV FILES
+
+write.table(TRAINING,"TRAINING_Profeat_plus_BAP1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(TESTING,"TESTING_Profeat_plus_BAP1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION,"VALIDATION_Profeat_plus_BAP1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+
+
+```
+
+
+
+
+
+
+PROFEAT UNIVERSAL
+```{r seed = 20250813}
+
+setwd(Output_files)
+
+#### WE PREPARE THE DATASETS TO RUN THE MODEL
+
+LABEL_TRAIN = BAP1_TRAINING[c("VARIANT","Position")]
+LABEL_VALIDATION = BAP1_VALIDATION[c("VARIANT","Position")]
+LABEL_TEST = BAP1_TEST_DATASET[c("VARIANT","Position")]
+
+LABEL_BRCA1 = BRCA1_VALIDATION[c("VARIANT","Position")]
+LABEL_P53 = TP53_VALIDATION[c("VARIANT","Position")]
+
+test = BAP1_TEST_DATASET[!(names(BAP1_TEST_DATASET) %in% c("VARIANT","Position"))]
+validation = BAP1_VALIDATION[!(names(BAP1_VALIDATION) %in% c("VARIANT","Position"))]
+train = BAP1_TRAINING[!(names(BAP1_TRAINING) %in% c("VARIANT","Position","protein_position"))]
+
+brca1 = BRCA1_VALIDATION[!(names(BRCA1_VALIDATION) %in% c("VARIANT","Position"))]
+p53 = TP53_VALIDATION[!(names(TP53_VALIDATION) %in% c("VARIANT","Position"))]
+
+
+train$functional_classification = factor(train$functional_classification,levels = c("DELETERIOUS","BENIGN"))
+train$functional_classification = as.factor(train$functional_classification)
+test$functional_classification = as.factor(test$functional_classification)
+validation$functional_classification = as.factor(validation$functional_classification)
+
+brca1$functional_classification = as.factor(brca1$functional_classification)
+p53$functional_classification = as.factor(p53$functional_classification)
+
+#### WE CREATE THE MODEL
+
+Profeat_BAP1_EXPANDED <- create_model(train)#### CREATES THE MODEL
+
+### How did it perform on the different datasets ? Lets find out here
+pred = predict(Profeat_BAP1_EXPANDED,train) # On itself
+pred_train = pred
+pred_proba_train = predict(Profeat_BAP1_EXPANDED,train,type = "prob")
+
+pred = predict(Profeat_BAP1_EXPANDED,validation) # On the validation set
+pred_validation = pred
+pred_proba_validation = predict(Profeat_BAP1_EXPANDED,validation,type = "prob")
+
+pred = predict(Profeat_BAP1_EXPANDED,test) # On the test set
+pred_test = pred
+pred_proba_test = predict(Profeat_BAP1_EXPANDED,test,type = "prob")
+
+
+
+pred = predict(Profeat_BAP1_EXPANDED,brca1) # On the brca1 set
+pred_brca1 = pred
+pred_proba_brca1 = predict(Profeat_BAP1_EXPANDED,brca1,type = "prob")
+
+pred = predict(Profeat_BAP1_EXPANDED,p53) # On the p53 set
+pred_p53 = pred
+pred_proba_p53 = predict(Profeat_BAP1_EXPANDED,p53,type = "prob")
+
+
+#### WE PREPARE THE RESULTS TO EXPORT THEM
+
+
+TRAINING = PREPARE_EXPORT(LABEL_TRAIN,train,pred_train,pred_proba_train)
+TESTING = PREPARE_EXPORT(LABEL_TEST,test,pred_test,pred_proba_test)
+VALIDATION = PREPARE_EXPORT(LABEL_VALIDATION,validation,pred_validation,pred_proba_validation)
+
+TESTING_BRCA1 = PREPARE_EXPORT(LABEL_BRCA1,brca1,pred_brca1,pred_proba_brca1)
+TESTING_P53 = PREPARE_EXPORT(LABEL_P53,p53,pred_p53,pred_proba_p53)
+
+#### WE EXPORT THE RESULTS IN TSV FILES
+
+write.table(TRAINING,"TRAINING_Profeat_BAP1_expanded.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(TESTING,"TESTING_Profeat_BAP1_expanded.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION,"VALIDATION_Profeat_BAP1_expanded.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+
+write.table(TESTING_BRCA1,"BRCA1_Profeat_BAP1_expanded.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(TESTING_P53,"P53_Profeat_BAP1_expanded.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+
+
+```
+
+
+PROFEAT+ UNIVERSAL
+```{r seed = 20250813}
+
+setwd(Output_files)
+
+#### WE PREPARE THE DATASETS TO RUN THE MODEL
+
+LABEL_TRAIN = BAP1_TRAINING_VEP[c("VARIANT","Position")]
+LABEL_VALIDATION = BAP1_VALIDATION_VEP[c("VARIANT","Position")]
+LABEL_TEST = BAP1_TEST_DATASET_VEP[c("VARIANT","Position")]
+
+LABEL_BRCA1 = BRCA1_VALIDATION_VEP[c("VARIANT","Position")]
+LABEL_P53 = TP53_VALIDATION_VEP[c("VARIANT","Position")]
+
+test = BAP1_TEST_DATASET_VEP[!(names(BAP1_TEST_DATASET_VEP) %in% c("VARIANT","Position"))]
+validation = BAP1_VALIDATION_VEP[!(names(BAP1_VALIDATION_VEP) %in% c("VARIANT","Position"))]
+train = BAP1_TRAINING_VEP[!(names(BAP1_TRAINING_VEP) %in% c("VARIANT","Position","protein_position"))]
+
+brca1 = BRCA1_VALIDATION_VEP[!(names(BRCA1_VALIDATION_VEP) %in% c("VARIANT","Position"))]
+p53 = TP53_VALIDATION_VEP[!(names(TP53_VALIDATION_VEP) %in% c("VARIANT","Position"))]
+
+
+train$functional_classification = factor(train$functional_classification,levels = c("DELETERIOUS","BENIGN"))
+train$functional_classification = as.factor(train$functional_classification)
+test$functional_classification = as.factor(test$functional_classification)
+validation$functional_classification = as.factor(validation$functional_classification)
+
+brca1$functional_classification = as.factor(brca1$functional_classification)
+p53$functional_classification = as.factor(p53$functional_classification)
+
+#### WE CREATE THE MODEL
+
+Profeat_plus_BAP1_EXPANDED <- create_model(train)#### CREATES THE MODEL
+
+### How did it perform on the different datasets ? Lets find out here
+pred = predict(Profeat_plus_BAP1_EXPANDED,train) # On itself
+pred_train = pred
+pred_proba_train = predict(Profeat_plus_BAP1_EXPANDED,train,type = "prob")
+
+pred = predict(Profeat_plus_BAP1_EXPANDED,validation) # On the validation set
+pred_validation = pred
+pred_proba_validation = predict(Profeat_plus_BAP1_EXPANDED,validation,type = "prob")
+
+pred = predict(Profeat_plus_BAP1_EXPANDED,test) # On the test set
+pred_test = pred
+pred_proba_test = predict(Profeat_plus_BAP1_EXPANDED,test,type = "prob")
+
+
+
+pred = predict(Profeat_plus_BAP1_EXPANDED,brca1) # On the brca1 set
+pred_brca1 = pred
+pred_proba_brca1 = predict(Profeat_plus_BAP1_EXPANDED,brca1,type = "prob")
+
+pred = predict(Profeat_plus_BAP1_EXPANDED,p53) # On the p53 set
+pred_p53 = pred
+pred_proba_p53 = predict(Profeat_plus_BAP1_EXPANDED,p53,type = "prob")
+
+#### WE PREPARE THE RESULTS TO EXPORT THEM
+
+
+TRAINING = PREPARE_EXPORT(LABEL_TRAIN,train,pred_train,pred_proba_train)
+TESTING = PREPARE_EXPORT(LABEL_TEST,test,pred_test,pred_proba_test)
+VALIDATION = PREPARE_EXPORT(LABEL_VALIDATION,validation,pred_validation,pred_proba_validation)
+
+TESTING_BRCA1 = PREPARE_EXPORT(LABEL_BRCA1,brca1,pred_brca1,pred_proba_brca1)
+TESTING_P53 = PREPARE_EXPORT(LABEL_P53,p53,pred_p53,pred_proba_p53)
+#### WE EXPORT THE RESULTS IN TSV FILES
+
+write.table(TRAINING,"TRAINING_Profeat_plus_BAP1_expanded.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(TESTING,"TESTING_Profeat_plus_BAP1_expanded.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION,"VALIDATION_Profeat_plus_BAP1_expanded.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+
+write.table(TESTING_BRCA1,"BRCA1_Profeat_plus_BAP1_expanded.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(TESTING_P53,"P53_Profeat_plus_BAP1_expanded.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+
+```
+
+
+
+
+WE NOW RETRAIN MODELS ON BRCA1 AND TP53
+
+
+
+PROFEAT retrain BRCA1
+```{r seed = 20250813}
+
+setwd(Output_files)
+
+#### WE PREPARE THE DATASETS TO RUN THE MODEL
+
+LABEL_TRAIN = BRCA1_TRAINING[c("VARIANT","Position")]
+LABEL_VALIDATION = BRCA1_VALIDATION[c("VARIANT","Position")]
+
+
+train = BRCA1_TRAINING[!(names(BRCA1_TRAINING) %in% c("VARIANT","Position","protein_position"))]
+validation = BRCA1_VALIDATION[!(names(BRCA1_VALIDATION) %in% c("VARIANT","Position"))]
+
+train$functional_classification = factor(train$functional_classification,levels = c("DELETERIOUS","BENIGN"))
+train$functional_classification = as.factor(train$functional_classification)
+validation$functional_classification = as.factor(validation$functional_classification)
+
+#### WE CREATE THE MODEL
+
+Profeat_BRCA1 <- create_model(train)#### CREATES THE MODEL
+
+### How did it perform on the different datasets ? Lets find out here
+pred = predict(Profeat_BRCA1,train) # On itself
+pred_train = pred
+pred_proba_train = predict(Profeat_BRCA1,train,type = "prob")
+
+pred = predict(Profeat_BRCA1,validation) # On the validation set
+pred_validation = pred
+pred_proba_validation = predict(Profeat_BRCA1,validation,type = "prob")
+
+#### WE PREPARE THE RESULTS TO EXPORT THEM
+
+
+TRAINING = PREPARE_EXPORT(LABEL_TRAIN,train,pred_train,pred_proba_train)
+VALIDATION = PREPARE_EXPORT(LABEL_VALIDATION,validation,pred_validation,pred_proba_validation)
+
+#### WE EXPORT THE RESULTS IN TSV FILES
+
+write.table(TRAINING,"TRAINING_Profeat_BRCA1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION,"VALIDATION_Profeat_BRCA1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+```
+
+
+PROFEAT+ retrain BRCA1
+```{r seed = 20250813}
+
+setwd(Output_files)
+
+#### WE PREPARE THE DATASETS TO RUN THE MODEL
+
+LABEL_TRAIN = BRCA1_TRAINING_VEP[c("VARIANT","Position")]
+LABEL_VALIDATION = BRCA1_VALIDATION_VEP[c("VARIANT","Position")]
+
+
+train = BRCA1_TRAINING_VEP[!(names(BRCA1_TRAINING_VEP) %in% c("VARIANT","Position","protein_position"))]
+validation = BRCA1_VALIDATION_VEP[!(names(BRCA1_VALIDATION_VEP) %in% c("VARIANT","Position"))]
+
+train$functional_classification = factor(train$functional_classification,levels = c("DELETERIOUS","BENIGN"))
+train$functional_classification = as.factor(train$functional_classification)
+validation$functional_classification = as.factor(validation$functional_classification)
+
+#### WE CREATE THE MODEL
+
+Profeat_BRCA1_plus <- create_model(train)#### CREATES THE MODEL
+
+### How did it perform on the different datasets ? Lets find out here
+pred = predict(Profeat_BRCA1_plus,train) # On itself
+pred_train = pred
+pred_proba_train = predict(Profeat_BRCA1_plus,train,type = "prob")
+
+pred = predict(Profeat_BRCA1_plus,validation) # On the validation set
+pred_validation = pred
+pred_proba_validation = predict(Profeat_BRCA1_plus,validation,type = "prob")
+
+#### WE PREPARE THE RESULTS TO EXPORT THEM
+
+
+TRAINING = PREPARE_EXPORT(LABEL_TRAIN,train,pred_train,pred_proba_train)
+VALIDATION = PREPARE_EXPORT(LABEL_VALIDATION,validation,pred_validation,pred_proba_validation)
+
+#### WE EXPORT THE RESULTS IN TSV FILES
+
+write.table(TRAINING,"TRAINING_Profeat_plus_BRCA1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION,"VALIDATION_Profeat_plus_BRCA1.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+
+```
+
+
+
+
+
+PROFEAT retrain TP53
+```{r seed = 20250813}
+
+setwd(Output_files)
+
+#### WE PREPARE THE DATASETS TO RUN THE MODEL
+
+LABEL_TRAIN = TP53_TRAINING[c("VARIANT","Position")]
+LABEL_VALIDATION = TP53_VALIDATION[c("VARIANT","Position")]
+
+
+train = TP53_TRAINING[!(names(TP53_TRAINING) %in% c("VARIANT","Position","protein_position"))]
+validation = TP53_VALIDATION[!(names(TP53_VALIDATION) %in% c("VARIANT","Position"))]
+
+
+train$positional_feature = as.factor(train$positional_feature)
+validation$positional_feature <- factor(validation$positional_feature, levels = levels(train$positional_feature)) 
+validation$positional_feature[is.na(validation$positional_feature)] = "" ## Considered as if no structural features ##
+## One Variant of TP53 validation set has a structural feature that appears in none of the variants of the TP53 training set.
+## As it is a VUS, it is not possible to simply move it to the training set, so the weight of this feature is set to 0.
+
+
+train$functional_classification = factor(train$functional_classification,levels = c("DELETERIOUS","BENIGN"))
+train$functional_classification = as.factor(train$functional_classification)
+validation$functional_classification = as.factor(validation$functional_classification)
+
+#### WE CREATE THE MODEL
+
+Profeat_TP53 <- create_model(train)#### CREATES THE MODEL
+
+### How did it perform on the different datasets ? Lets find out here
+pred = predict(Profeat_TP53,train) # On itself
+pred_train = pred
+pred_proba_train = predict(Profeat_TP53,train,type = "prob")
+
+pred = predict(Profeat_TP53,validation) # On the validation set
+pred_validation = pred
+pred_proba_validation = predict(Profeat_TP53,validation,type = "prob")
+
+#### WE PREPARE THE RESULTS TO EXPORT THEM
+
+
+TRAINING = PREPARE_EXPORT(LABEL_TRAIN,train,pred_train,pred_proba_train)
+VALIDATION = PREPARE_EXPORT(LABEL_VALIDATION,validation,pred_validation,pred_proba_validation)
+
+#### WE EXPORT THE RESULTS IN TSV FILES
+
+write.table(TRAINING,"TRAINING_Profeat_TP53.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION,"VALIDATION_Profeat_TP53.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+
+```
+
+
+PROFEAT+ retrain TP53
+```{r seed = 20250813}
+
+setwd(Output_files)
+
+#### WE PREPARE THE DATASETS TO RUN THE MODEL
+
+LABEL_TRAIN = TP53_TRAINING_VEP[c("VARIANT","Position")]
+LABEL_VALIDATION = TP53_VALIDATION_VEP[c("VARIANT","Position")]
+
+
+train = TP53_TRAINING_VEP[!(names(TP53_TRAINING_VEP) %in% c("VARIANT","Position","protein_position"))]
+validation = TP53_VALIDATION_VEP[!(names(TP53_VALIDATION_VEP) %in% c("VARIANT","Position"))]
+
+
+train$positional_feature = as.factor(train$positional_feature)
+validation$positional_feature <- factor(validation$positional_feature, levels = levels(train$positional_feature)) 
+validation$positional_feature[is.na(validation$positional_feature)] = "" ## Considered as if no structural features ##
+## One Variant of TP53 validation set has a structural feature that appears in none of the variants of the TP53 training set.
+## As it is a VUS, it is not possible to simply move it to the training set, so the weight of this feature is set to 0.
+
+
+train$functional_classification = factor(train$functional_classification,levels = c("DELETERIOUS","BENIGN"))
+train$functional_classification = as.factor(train$functional_classification)
+validation$functional_classification = as.factor(validation$functional_classification)
+
+#### WE CREATE THE MODEL
+
+Profeat_plus_TP53 <- create_model(train)#### CREATES THE MODEL
+
+### How did it perform on the different datasets ? Lets find out here
+pred = predict(Profeat_plus_TP53,train) # On itself
+pred_train = pred
+pred_proba_train = predict(Profeat_plus_TP53,train,type = "prob")
+
+pred = predict(Profeat_plus_TP53,validation) # On the validation set
+pred_validation = pred
+pred_proba_validation = predict(Profeat_plus_TP53,validation,type = "prob")
+
+#### WE PREPARE THE RESULTS TO EXPORT THEM
+
+
+TRAINING = PREPARE_EXPORT(LABEL_TRAIN,train,pred_train,pred_proba_train)
+VALIDATION = PREPARE_EXPORT(LABEL_VALIDATION,validation,pred_validation,pred_proba_validation)
+
+#### WE EXPORT THE RESULTS IN TSV FILES
+
+write.table(TRAINING,"TRAINING_Profeat_plus_TP53.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION,"VALIDATION_Profeat_plus_TP53.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+
+```
+
+
+
+*** We now creates figures where we plot variable importance ***
+
+We first create a simple figure with variable importance for each models trained
+on BAP1 
+```{r}
+
+grid.arrange(
+  plot(varImp(Profeat_BAP1, scale = FALSE)),
+  plot(varImp(Profeat_plus_BAP1, scale = FALSE)),
+  plot(varImp(Profeat_BAP1_EXPANDED, scale = FALSE)),
+  plot(varImp(Profeat_plus_BAP1_EXPANDED, scale = FALSE)),
+  ncol = 2
+)           ### We extract and plot variable importance
+
+```
+
+
+We also create the figure about variable importance for the two retrained models
+(on BRCA1 and on TP53)
+```{r}
+
+grid.arrange(
+  plot(varImp(Profeat_BRCA1, scale = FALSE), main = "ProFeaTrOL-Ex BRCA1"),
+  plot(varImp(Profeat_BRCA1_plus, scale = FALSE), main = "ProFeaTrOL-Ex+ BRCA1"),
+  plot(varImp(Profeat_TP53, scale = FALSE), main = "ProFeaTrOL-Ex TP53"),
+  plot(varImp(Profeat_plus_TP53, scale = FALSE), main = "ProFeaTrOL-Ex+ TP53"),
+  ncol = 2
+)           ### We extract and plot variable importance
+```
+
+
+We here create the plots Where we compare variable importance for the model with
+BAP1 and the models retrained for ProFeat...
+
+```{r}
+
+BarPlot_VAR_importance <- function(model_bap1,model_brca1,model_p53){ # Create a function to create the figure
+imp_bap1 <- varImp(model_bap1, scale = FALSE)$importance
+imp_brca1 <- varImp(model_brca1, scale = FALSE)$importance      # Extract variable importance for each model
+imp_p53 <- varImp(model_p53, scale = FALSE)$importance
+
+imp_bap1$rows = row.names(imp_bap1)
+imp_bap1$training = "BAP1"
+imp_brca1$rows = row.names(imp_brca1)
+imp_brca1$training = "BRCA1"
+imp_p53$rows = row.names(imp_p53)
+imp_p53$training = "TP53"
+
+features = rbind(imp_bap1,imp_brca1,imp_p53)
+
+
+plot <- ggplot(data=features, aes(x=training, y=Overall, fill=rows)) + # Creates the barplot
+  geom_bar(stat="identity")+
+  scale_fill_viridis_d()
+
+return(plot)}
+
+BarPlot_VAR_importance(Profeat_BAP1_EXPANDED,Profeat_BRCA1,Profeat_TP53)
+
+```
+
+
+... and for ProFeat +
+
+```{r}
+BarPlot_VAR_importance(Profeat_plus_BAP1_EXPANDED,Profeat_BRCA1_plus,Profeat_plus_TP53)
+```
+
+```{r}
+setwd(OUTPUT_MODELS)
+
+saveRDS(Profeat_BAP1, file = "ProFeaTrOL.rds")
+saveRDS(Profeat_plus_BAP1, file = "ProFeaTrOL_plus.rds")
+
+saveRDS(Profeat_BAP1_EXPANDED, file = "ProFeaTrOL_Ex.rds")
+saveRDS(Profeat_plus_BAP1_EXPANDED, file = "ProFeaTrOL_Ex_plus.rds")
+
+saveRDS(Profeat_BRCA1, file = "ProFeaTrOL_Ex_retrained_BRCA1.rds")
+saveRDS(Profeat_BRCA1_plus, file = "ProFeaTrOL_Ex_plus_retrained_BRCA1.rds")
+
+saveRDS(Profeat_TP53, file = "ProFeaTrOL_Ex_retrained_TP53.rds")
+saveRDS(Profeat_plus_TP53, file = "ProFeaTrOL_Ex_plus_retrained_TP53.rds")
+```
+TO READ A SAVED MODEL: RUN:
+model <- readRDS("my_model.rds")

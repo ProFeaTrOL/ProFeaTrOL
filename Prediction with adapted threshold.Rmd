@@ -1,0 +1,273 @@
+---
+title: "Identify and apply optimal threshold"
+output: html_document
+date: "2025-09-30"
+---
+
+### HERE, WE SEARCH FOR EACH MODEL THE OPTIMAL THRESHOLD AND WE APPLY IT ON EACH PREDICTIONS MADE WITH IT
+
+Load libraries and set a seed for the whole document
+```{r}
+set.seed(20250929)
+library(ggplot2)
+library(pROC)
+
+OUTPUT_DIRECTORY = "PATH/TO/PROFEATROL/Predictions_with_adapted_thresholds"
+PREDICTION_DIRECTORY = "PATH/TO/PROFEATROL/Predictions"
+```
+
+
+
+We load all the files with predictions to optimise and to adapt
+```{r}
+setwd(PREDICTION_DIRECTORY)
+
+TRAINING_BAP1 = read.table("TRAINING_BAP1.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_BAP1 = read.table("VALIDATION_BAP1.tsv",sep = "\t",header = TRUE,quote = "")
+TESTING_BAP1 = read.table("TESTING_BAP1.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_BRCA1 = read.table("TRAINING_BRCA1.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_BRCA1 = read.table("VALIDATION_BRCA1.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_TP53 = read.table("TRAINING_TP53.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_TP53 = read.table("VALIDATION_TP53.tsv",sep = "\t",header = TRUE,quote = "")
+
+```
+
+
+
+
+We create a function to search for the optimal threshold and plot it.
+```{r}
+
+Search_threshold <- function(DATA_reference,DATA_prediction_proba){
+
+roc_obj <- roc(DATA_reference,DATA_prediction_proba,levels = c("BENIGN", "DELETERIOUS")) 
+
+
+opt_cut <- coords(roc_obj, x = "best", best.method = "youden", transpose = FALSE) # WE SEARCH FOR OPTIMAL YOUNDEN COEFFICIENT FOR COMPARISON
+print(opt_cut)
+
+
+roc_vals <- coords(roc_obj, x = "all", ret = c("threshold", "sensitivity", "specificity"))
+roc_vals$iu <- abs(roc_vals$sensitivity - roc_vals$specificity)
+opt_cut_iu <- roc_vals[which.min(roc_vals$iu), ]                                  # WE COMPARE IT TO THE OPTIMAL IU THRESHOLD
+print(opt_cut_iu)
+
+## We here prepare to plot a figure
+liste_of_coord = coords(roc_obj, input = "sensitivity", ret = c("threshold", "specificity", "sensitivity"), nearest = TRUE)
+liste_of_coord = liste_of_coord[liste_of_coord$threshold < 1,]
+liste_of_coord = liste_of_coord[liste_of_coord$threshold > 0,]
+
+plot(x =liste_of_coord$threshold,y= liste_of_coord$specificity,xlab = "threshold",ylab = "specificity or sensitivity")
+lines(x =liste_of_coord$threshold,y= liste_of_coord$sensitivity)
+abline(v = opt_cut_iu$threshold, col = "#B4193A", lty = 2, lwd = 2)
+
+
+return(opt_cut_iu$threshold)
+}
+```
+
+
+We now search for optimal cutoff: we search on each model based on their 
+respective training dataset
+
+Cutoff For ProfeaTrOL
+```{r}
+threshold_profeat_bap1 = Search_threshold(TRAINING_BAP1$functional_classification,TRAINING_BAP1$ProFeat_proba)
+```
+
+Cutoff for ProfeaTrOL plus
+```{r}
+threshold_profeat_plus_bap1 = Search_threshold(TRAINING_BAP1$functional_classification,TRAINING_BAP1$ProFeat_plus_proba)
+```
+
+
+Cutoff for ProfeaTrOL expanded (flattened) and applicable to multiple proteins ==> ProFeaTrAll
+```{r}
+threshold_profeat_expanded_bap1 = Search_threshold(TRAINING_BAP1$functional_classification,TRAINING_BAP1$ProFeat_expanded_proba)
+```
+
+
+Cutoff for ProfeaTrOL plus expanded (flattened) and applicable to multiple proteins ==> ProFeaTrAll+
+```{r}
+threshold_profeat_plus_expanded_bap1 = Search_threshold(TRAINING_BAP1$functional_classification,TRAINING_BAP1$ProFeat_plus_expanded_proba)
+```
+
+
+
+
+
+Cutoff for ProFeaTrAll trained on BRCA1
+```{r}
+threshold_profeat_brca1 = Search_threshold(TRAINING_BRCA1$functional_classification,TRAINING_BRCA1$ProFeat_retrained_proba)
+```
+
+
+Cutoff for ProFeaTrAll plus trained on BRCA1
+```{r}
+threshold_profeat_plus_brca1 = Search_threshold(TRAINING_BRCA1$functional_classification,TRAINING_BRCA1$ProFeat_retrained_plus_proba)
+```
+
+
+
+Cutoff for ProFeaTrAll trained on TP53
+```{r}
+threshold_profeat_p53 = Search_threshold(TRAINING_TP53$functional_classification,TRAINING_TP53$ProFeat_retrained_proba)
+```
+
+
+Cutoff for ProFeaTrAll plus trained on TP53
+```{r}
+threshold_profeat_plus_p53 = Search_threshold(TRAINING_TP53$functional_classification,TRAINING_TP53$ProFeat_retrained_plus_proba)
+```
+
+
+
+# WE NOW APPLY THESE THRESHOLD TO THE PREDICTIONS 
+
+We create functions to apply these threshold: Each function apply threshold for one specific model
+
+```{r}
+
+Modify_cutoff_PROFEAT = function(DATA,CUTOFF = threshold_profeat_bap1){   ### ADAPT TO THRESHOLD FOR PROFEAT
+  DATA$ProFeat[DATA$ProFeat_proba > CUTOFF] = "DELETERIOUS"
+  DATA$ProFeat[DATA$ProFeat_proba < CUTOFF] = "BENIGN"
+  return(DATA) 
+}
+
+Modify_cutoff_PROFEAT_plus = function(DATA,CUTOFF = threshold_profeat_plus_bap1){    ### ADAPT TO THRESHOLD FOR PROFEAT +
+  DATA$ProFeat_plus[DATA$ProFeat_plus_proba > CUTOFF] = "DELETERIOUS"
+  DATA$ProFeat_plus[DATA$ProFeat_plus_proba < CUTOFF] = "BENIGN"
+  return(DATA) 
+}
+
+Modify_cutoff_PROFEAT_expanded = function(DATA,CUTOFF = threshold_profeat_expanded_bap1){   ### ADAPT TO THRESHOLD FOR PROFEAT (adapted to other proteins)
+  DATA$ProFeat_expanded[DATA$ProFeat_expanded_proba > CUTOFF] = "DELETERIOUS"
+  DATA$ProFeat_expanded[DATA$ProFeat_expanded_proba < CUTOFF] = "BENIGN"
+  return(DATA) 
+}
+
+Modify_cutoff_PROFEAT_plus_expanded = function(DATA,CUTOFF = threshold_profeat_plus_expanded_bap1){     ### ADAPT TO THRESHOLD FOR PROFEAT + (adapted to other proteins)
+  DATA$ProFeat_plus_expanded[DATA$ProFeat_plus_expanded_proba > CUTOFF] = "DELETERIOUS"
+  DATA$ProFeat_plus_expanded[DATA$ProFeat_plus_expanded_proba < CUTOFF] = "BENIGN"
+  return(DATA) 
+}
+
+Modify_cutoff_PROFEAT_retrained = function(DATA,CUTOFF){                                     ### ADAPT TO THRESHOLD FOR PROFEAT retrained (TP53 or BRCA1)
+  DATA$ProFeat_retrained[DATA$ProFeat_retrained_proba > CUTOFF] = "DELETERIOUS"
+  DATA$ProFeat_retrained[DATA$ProFeat_retrained_proba < CUTOFF] = "BENIGN"
+  return(DATA) 
+}
+
+Modify_cutoff_PROFEAT_plus_retrained = function(DATA,CUTOFF){                                     ### ADAPT TO THRESHOLD FOR PROFEAT + retrained (TP53 or BRCA1)
+  DATA$ProFeat_retrained_plus[DATA$ProFeat_retrained_plus_proba > CUTOFF] = "DELETERIOUS"
+  DATA$ProFeat_retrained_plus[DATA$ProFeat_retrained_plus_proba < CUTOFF] = "BENIGN"
+  return(DATA) 
+}
+
+
+
+
+```
+
+
+# We now adapt each prediction to their respective threshold: 
+
+For the training dataset
+```{r}
+
+TRAINING_BAP1 = Modify_cutoff_PROFEAT(TRAINING_BAP1)
+TRAINING_BAP1 = Modify_cutoff_PROFEAT_plus(TRAINING_BAP1)
+TRAINING_BAP1 = Modify_cutoff_PROFEAT_expanded(TRAINING_BAP1)
+TRAINING_BAP1 = Modify_cutoff_PROFEAT_plus_expanded(TRAINING_BAP1)
+
+```
+
+For the validation dataset
+```{r}
+
+VALIDATION_BAP1 = Modify_cutoff_PROFEAT(VALIDATION_BAP1)
+VALIDATION_BAP1 = Modify_cutoff_PROFEAT_plus(VALIDATION_BAP1)
+VALIDATION_BAP1 = Modify_cutoff_PROFEAT_expanded(VALIDATION_BAP1)
+VALIDATION_BAP1 = Modify_cutoff_PROFEAT_plus_expanded(VALIDATION_BAP1)
+
+```
+
+For the testing dataset
+```{r}
+
+TESTING_BAP1 = Modify_cutoff_PROFEAT(TESTING_BAP1)
+TESTING_BAP1 = Modify_cutoff_PROFEAT_plus(TESTING_BAP1)
+TESTING_BAP1 = Modify_cutoff_PROFEAT_expanded(TESTING_BAP1)
+TESTING_BAP1 = Modify_cutoff_PROFEAT_plus_expanded(TESTING_BAP1)
+
+```
+
+For BRCA1 training
+
+```{r}
+TRAINING_BRCA1 = Modify_cutoff_PROFEAT_retrained(TRAINING_BRCA1,CUTOFF = threshold_profeat_brca1)
+TRAINING_BRCA1 = Modify_cutoff_PROFEAT_plus_retrained(TRAINING_BRCA1,CUTOFF = threshold_profeat_plus_brca1)
+```
+
+For BRCA1 validation
+
+```{r}
+VALIDATION_BRCA1 = Modify_cutoff_PROFEAT_expanded(VALIDATION_BRCA1)
+VALIDATION_BRCA1 = Modify_cutoff_PROFEAT_plus_expanded(VALIDATION_BRCA1)
+VALIDATION_BRCA1 = Modify_cutoff_PROFEAT_retrained(VALIDATION_BRCA1,CUTOFF = threshold_profeat_brca1)
+VALIDATION_BRCA1 = Modify_cutoff_PROFEAT_plus_retrained(VALIDATION_BRCA1,CUTOFF = threshold_profeat_plus_brca1)
+```
+
+For TP53 training
+
+```{r}
+TRAINING_TP53 = Modify_cutoff_PROFEAT_retrained(TRAINING_TP53,CUTOFF = threshold_profeat_p53)
+TRAINING_TP53 = Modify_cutoff_PROFEAT_plus_retrained(TRAINING_TP53,CUTOFF = threshold_profeat_plus_p53)
+```
+
+For TP53 validation
+
+```{r}
+VALIDATION_TP53 = Modify_cutoff_PROFEAT_expanded(VALIDATION_TP53)
+VALIDATION_TP53 = Modify_cutoff_PROFEAT_plus_expanded(VALIDATION_TP53)
+VALIDATION_TP53 = Modify_cutoff_PROFEAT_retrained(VALIDATION_TP53,CUTOFF = threshold_profeat_p53)
+VALIDATION_TP53 = Modify_cutoff_PROFEAT_plus_retrained(VALIDATION_TP53,CUTOFF = threshold_profeat_plus_p53)
+```
+
+
+We now save in an output files the predictions with optimised threshold
+
+```{r}
+setwd(OUTPUT_DIRECTORY)
+
+write.table(TRAINING_BAP1,"TRAINING_BAP1_final.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION_BAP1,"VALIDATION_BAP1_final.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(TESTING_BAP1,"TESTING_BAP1_final.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(TRAINING_BRCA1,"TRAINING_BRCA1_final.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION_BRCA1,"VALIDATION_BRCA1_final.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(TRAINING_TP53,"TRAINING_TP53_final.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+write.table(VALIDATION_TP53,"VALIDATION_TP53_final.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+
+```
+
+
+We create and save a table with the threshold:
+
+```{r}
+setwd(OUTPUT_DIRECTORY)
+Thresholds = data.frame("Labels" = c("Classic","plus (VEP)"),
+                        "BAP1" = c(threshold_profeat_bap1,threshold_profeat_plus_bap1),
+                        "P53" = c(threshold_profeat_p53,threshold_profeat_plus_p53),
+                        "BRCA1" = c(threshold_profeat_brca1,threshold_profeat_plus_brca1),
+                        "UNIV_BAP1" = c(threshold_profeat_expanded_bap1,threshold_profeat_plus_expanded_bap1))
+
+write.table(Thresholds,"Thresholds.tsv",sep = "\t",row.names = FALSE,quote = FALSE)
+
+```
+
+
+
+
+
+
+

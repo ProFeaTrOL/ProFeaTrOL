@@ -1,0 +1,281 @@
+---
+title: "Creation figures"
+output: html_document
+date: "2025-09-30"
+---
+
+## In this document, we are creating the different figures that will be plotted in the paper
+
+Here probability scores are NOT plotted in the heatmap. Color mean that a variant is benign or deleterious
+
+# We first call for the packages and load the predictions:
+
+Packages:
+
+```{r}
+library(ggplot2)
+library(ggvenn)
+library(pROC)
+library(gridExtra)
+library(tidyverse)
+library(dplyr)
+library(stringr)
+library(reshape2)
+library(ggnewscale)
+library(ComplexHeatmap)
+library(colorRamp2)
+
+library(viridisLite)## To have colorblind proof palette
+```
+
+Import directory
+```{r}
+PREDICTION_THRESHOLD_DIRECTORY = "PATH/TO/PROFEATROL/Predictions_with_adapted_thresholds"
+```
+
+
+Import predictions datasets:
+
+```{r}
+setwd(PREDICTION_THRESHOLD_DIRECTORY)
+
+TRAINING_BAP1 = read.table("TRAINING_BAP1_final.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_BAP1 = read.table("VALIDATION_BAP1_final.tsv",sep = "\t",header = TRUE,quote = "")
+TESTING_BAP1 = read.table("TESTING_BAP1_final.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_BRCA1 = read.table("TRAINING_BRCA1_final.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_BRCA1 = read.table("VALIDATION_BRCA1_final.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_TP53 = read.table("TRAINING_TP53_final.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_TP53 = read.table("VALIDATION_TP53_final.tsv",sep = "\t",header = TRUE,quote = "")
+
+Thresholds = read.table("Thresholds.tsv",sep = "\t",header = TRUE,quote = "")
+```
+
+We also use the protein sequence to plot it in the heatmap
+```{r}
+BAP1 = "MNKGWLELESDPGLFTLLVEDFGVKGVQVEEIYDLQSKCQGPVYGFIFLFKWIEERRSRRKVSTLVDDTSVIDDDIVNNMFFAHQLIPNSCATHALLSVLLNCSSVDLGPTLSRMKDFTKGFSPESKGYAIGNAPELAKAHNSHARPEPRHLPEKQNGLSAVRTMEAFHFVSYVPITGRLFELDGLKVYPIDHGPWGEDEEWTDKARRVIMERIGLATAGEPYHDIRFNLMAVVPDRRIKYEARLHVLKVNRQTVLEALQQLIRVTQPELIQTHKSQESQLPEESKSASNKSPLVLEANRAPAASEGNHTDGAEEAAGSCAQAPSHSPPNKPKLVVKPPGSSLNGVHPNPTPIVQRLPAFLDNHNYAKSPMQEEEDLAAGVGRSRVPVRPPQQYSDDEDDYEDDEEDDVQNTNSALRYKGKGTGKPGALSGSADGQLSVLQPNTINVLAEKLKESQKDLSIPLSIKTSSGAGSPAVAVPTHSQPSPTPSNESTDTASEIGSAFNSPLRSPIRSANPTRPSSPVTSHISKVLFGEDDSLLRVDCIRYNRAVRDLGPVISTGLLHLAEDGVLSPLALTEGGKGSSPSIRPIQGSQGSSSPVEKEVVEATDSREKTGMVRPGEPLSGEKYSPKELLALLKCVEAEIANYEACLKEEVEKRKKFKIDDQRRTHNYDEFICTFISMLAQEGMLANLVEQNISVRRRQGVSIGRLHKQRKPDRRKRSRPYKAKRQ"
+BRCA1 ="MDLSALRVEEVQNVINAMQKILECPICLELIKEPVSTKCDHIFCKFCMLKLLNQKKGPSQCPLCKNDITKRSLQESTRFSQLVEELLKIICAFQLDTGLEYANSYNFAKKENNSPEHLKDEVSIIQSMGYRNRAKRLLQSEPENPSLQETSLSVQLSNLGTVRTLRTKQRIQPQKTSVYIELGSDSSEDTVNKATYCSVGDQELLQITPQGTRDEISLDSAKKAACEFSETDVTNTEHHQPSNNDLNTTEKRAAERHPEKYQGSSVSNLHVEPCGTNTHASSLQHENSSLLLTKDRMNVEKAEFCNKSKQPGLARSQHNRWAGSKETCNDRRTPSTEKKVDLNADPLCERKEWNKQKLPCSENPRDTEDVPWITLNSSIQKVNEWFSRSDELLGSDDSHDGESESNAKVADVLDVLNEVDEYSGSSEKIDLLASDPHEALICKSERVHSKSVESNIEDKIFGKTYRKKASLPNLSHVTENLIIGAFVTEPQIIQERPLTNKLKRKRRPTSGLHPEDFIKKADLAVQKTPEMINQGTNQTEQNGQVMNITNSGHENKTKGDSIQNEKNPNPIESLEKESAFKTKAEPISSSISNMELELNIHNSKAPKKNRLRRKSSTRHIHALELVVSRNLSPPNCTELQIDSCSSSEEIKKKKYNQMPVRHSRNLQLMEGKEPATGAKKSNKPNEQTSKRHDSDTFPELKLTNAPGSFTKCSNTSELKEFVNPSLPREEKEEKLETVKVSNNAEDPKDLMLSGERVLQTERSVESSSISLVPGTDYGTQESISLLEVSTLGKAKTEPNKCVSQCAAFENPKGLIHGCSKDNRNDTEGFKYPLGHEVNHSRETSIEMEESELDAQYLQNTFKVSKRQSFAPFSNPGNAEEECATFSAHSGSLKKQSPKVTFECEQKEENQGKNESNIKPVQTVNITAGFPVVGQKDKPVDNAKCSIKGGSRFCLSSQFRGNETGLITPNKHGLLQNPYRIPPLFPIKSFVKTKCKKNLLEENFEEHSMSPEREMGNENIPSTVSTISRNNIRENVFKEASSSNINEVGSSTNEVGSSINEIGSSDENIQAELGRNRGPKLNAMLRLGVLQPEVYKQSLPGSNCKHPEIKKQEYEEVVQTVNTDFSPYLISDNLEQPMGSSHASQVCSETPDDLLDDGEIKEDTSFAENDIKESSAVFSKSVQKGELSRSPSPFTHTHLAQGYRRGAKKLESSEENLSSEDEELPCFQHLLFGKVNNIPSQSTRHSTVATECLSKNTEENLLSLKNSLNDCSNQVILAKASQEHHLSEETKCSASLFSSQCSELEDLTANTNTQDPFLIGSSKQMRHQSESQGVGLSDKELVSDDEERGTGLEENNQEEQSMDSNLGEAASGCESETSVSEDCSGLSSQSDILTTQQRDTMQHNLIKLQQEMAELEAVLEQHGSQPSNSYPSIISDSSALEDLRNPEQSTSEKAVLTSQKSSEYPISQNPEGLSADKFEVSADSSTSKNKEPGVERSSPSKCPSLDDRWYMHSCSGSLQNRNYPSQEELIKVVDVEEQQLEESGPHDLTETSYLPRQDLEGTPYLESGISLFSDDPESDPSEDRAPESARVGNIPSSTSALKVPQLKVAESAQSPAAAHTTDTAGYNAMEESVSREKPELTASTERVNKRMSMVVSGLTPEEFMLVYKFARKHHITLTNLITEETTHVVMKTDAEFVCERTLKYFLGIAGGKWVVSYFWVTQSIKERKMLNEHDFEVRGDVVNGRNHQGPKRARESQDRKIFRGLEICCYGPFTNMPTDQLEWMVQLCGASVVKELSSFTLGTGVHPIVVVQPDAWTEDNGFHAIGQMCEAPVVTREWVLDSVALYQCQELDTYLIPQIPHSHY"
+TP53 ="MEEPQSDPSVEPPLSQETFSDLWKLLPENNVLSPLPSQAMDDLMLSPDDIEQWFTEDPGPDEAPRMPEAAPPVAPAPAAPTPAAPAPAPSWPLSSSVPSQKTYQGSYGFRLGFLHSGTAKSVTCTYSPALNKMFCQLAKTCPVQLWVDSTPPPGTRVRAMAIYKQSQHMTEVVRRCPHHERCSDSDGLAPPQHLIRVEGNLRVEYLDDRNTFRHSVVVPYEPPEVGSDCTTIHYNYMCNSSCMGGMNRRPILTIITLEDSSGNLLGRNSFEVRVCACPGRDRRTEEENLRKKGEPHHELPPGSTKRALPNNTSSSPQPKKKPLDGEYFTLQIRGRERFEMFRELNEALELKDAQAGKEPGGSRAHSSHLKSKKGQSTSRHKKLMFKTEGPDSD"
+
+```
+
+We tryed three color gradients, which are:
+
+c("#C7522B", "#F8EDBE", "#008585")
+c("#007F7F", "#F2F2E3", "#B13F19")
+viridis(3) and rev(viridis(3))
+
+We create two functions: one plotting the sequence in X label, the other not
+```{r}
+
+
+
+create_figure_heatmap <- function(DATA,CUTOFF_USED,END_POS = 729,SCORE_COL_NAME,NUM_POS_PER_JUMP = 200,MIN_SCORE = 0,MAX_SCORE = 1,COL_NA = "#7A7A7A",COLUMN_LABEL_2,NO_PLOT_REF_AA = TRUE){
+  
+  ### functional_classification correspond to the reference dataset, where we have 0 = BENIGN and 1 = DELETERIOUS
+  DATA$SCORE_USED[DATA[SCORE_COL_NAME] == "BENIGN"] = 0
+  DATA$SCORE_USED[DATA[SCORE_COL_NAME] == "DELETERIOUS"] = 1
+  SCORE_COL_NAME = "SCORE_USED"
+  GRADIENT_COL = colorRamp2(c(MIN_SCORE, CUTOFF_USED, MAX_SCORE), viridis(3)) # Gradient all the rest
+  
+  
+  
+  DATA$Position = gsub("[a-zA-Z]","",DATA$VARIANT) # Extract position of the variant
+  DATA = DATA[c("VARIANT","Position",SCORE_COL_NAME)]
+  names(DATA) = c("VARIANT","Position","SCORE")
+  DATA$Mutant = substr(DATA$VARIANT, nchar(DATA$VARIANT), nchar(DATA$VARIANT))
+  
+  ### We create the table for the heatmap, and see the mutant amino acid for each variant
+  position = 1:END_POS
+  aa <- c("A","C","D","E","F","G","H","I","K","L",
+          "M","N","P","Q","R","S","T","V","W","Y")
+  
+  df_figure <- expand.grid(position = position, aa = aa)
+  df_figure$scores = NA
+  
+  ### We match with our variants
+  idx <- match(paste0(df_figure$position, df_figure$aa),
+               paste0(DATA$Position,DATA$Mutant))
+  good <- !is.na(idx)
+  df_figure$scores[good] <- DATA$SCORE[idx[good]]
+  
+  ### Every positions are not ploted
+  mat <- reshape2::acast(df_figure, aa ~ position, value.var = "scores")
+  all_pos <- colnames(mat)
+  sel_pos = c(1,as.character(seq(0,END_POS, by = NUM_POS_PER_JUMP)),END_POS)
+  col_labels <- ifelse(all_pos %in% sel_pos, all_pos, "")
+  
+  
+  
+  ######## Plot without reference amino acids:
+  
+    PLOT <- Heatmap(
+    mat,
+    name = "Score",
+    na_col = COL_NA,
+    col = GRADIENT_COL,
+    cluster_rows = FALSE, cluster_columns = FALSE,
+    show_row_names = TRUE,
+    row_names_side = "left",
+    column_names_side = "bottom",
+    column_title_side = "bottom",
+    column_labels = col_labels,
+    column_names_rot = 0,
+    column_names_gp = gpar(fontsize = 9),
+    row_names_gp = gpar(fontsize = 6),
+    row_title_gp = gpar(fontsize = 11),
+    column_title_gp = gpar(fontsize = 11),
+    column_title = "position",
+    row_title = "mutant amino acids",
+    row_title_side = "left",
+    heatmap_legend_param = list(
+    at = c(MIN_SCORE, CUTOFF_USED, MAX_SCORE),        # specify where the ticks appear
+    labels = c(paste0(MIN_SCORE), paste0(CUTOFF_USED), paste0(MAX_SCORE))  # label them manually
+  )
+    
+  )
+    if (NO_PLOT_REF_AA){return(PLOT)} #We Stop here if we don't wan't to plot reference amino acids
+  
+  ######## TO GET AA AS WELL
+
+  top_anno <- HeatmapAnnotation(
+    Group =  anno_text(COLUMN_LABEL_2, rot = 0, gp = gpar(fontsize = 3, col = "black"),just = "center"),height = unit(1, "mm")
+  )
+  
+  ###Creates the heatmap
+  PLOT <- Heatmap(
+    mat,
+    name = "Score",
+    na_col = COL_NA,
+    col = GRADIENT_COL,
+    cluster_rows = FALSE, cluster_columns = FALSE,
+    show_row_names = TRUE,
+    row_names_side = "left",
+    column_names_side = "bottom",
+    column_title_side = "bottom",
+    column_labels = col_labels,
+    column_names_rot = 0,
+    column_names_gp = gpar(fontsize = 9),
+    row_names_gp = gpar(fontsize = 6),
+    row_title_gp = gpar(fontsize = 11),
+    column_title_gp = gpar(fontsize = 11),
+    column_title = "position",
+    top_annotation = top_anno,
+    row_title = "mutant amino acids",
+    row_title_side = "left",
+        heatmap_legend_param = list(
+    at = c(MIN_SCORE, CUTOFF_USED, MAX_SCORE),        # specify where the ticks appear
+    labels = c(paste0(MIN_SCORE), paste0(CUTOFF_USED), paste0(MAX_SCORE))  # label them manually
+  )
+    
+  )
+  return(PLOT)
+}
+
+
+```
+
+
+## We now start creating the figures using the above functions: 
+
+#On BAP1 (training and validation)
+
+Heatmap BAP1 validation:
+
+```{r}
+create_figure_heatmap(DATA = VALIDATION_BAP1,CUTOFF_USED = 0.5,END_POS = 729,
+                      SCORE_COL_NAME = "functional_classification",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_BAP1,CUTOFF_USED = Thresholds$BAP1[1],END_POS = 729,       ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
+                      SCORE_COL_NAME = "ProFeat",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_BAP1,CUTOFF_USED = Thresholds$BAP1[2],END_POS = 729,       ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
+                      SCORE_COL_NAME = "ProFeat_plus",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_BAP1,CUTOFF_USED = 0.5,END_POS = 729,
+                      SCORE_COL_NAME = "PP2",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+create_figure_heatmap(DATA = VALIDATION_BAP1,CUTOFF_USED = 0.05,END_POS = 729,
+                      SCORE_COL_NAME = "SIFT",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+```
+
+
+# On Bap1: test dataset
+Heatmap BAP1 test dataset (WITHOUT THE VUS):
+
+```{r}
+create_figure_heatmap(DATA = TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],CUTOFF_USED = 0.5,END_POS = 729,
+                      SCORE_COL_NAME = "functional_classification",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],CUTOFF_USED = Thresholds$BAP1[1],END_POS = 729,       ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
+                      SCORE_COL_NAME = "ProFeat",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],CUTOFF_USED = Thresholds$BAP1[2],END_POS = 729,       ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
+                      SCORE_COL_NAME = "ProFeat_plus",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],CUTOFF_USED = 0.5,END_POS = 729,
+                      SCORE_COL_NAME = "PP2",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+create_figure_heatmap(DATA = TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],CUTOFF_USED = 0.05,END_POS = 729,
+                      SCORE_COL_NAME = "SIFT",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+```
+
+
+
+# On BRCA1
+
+Heatmap BRCA1:
+
+```{r}
+create_figure_heatmap(DATA = VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],CUTOFF_USED = 0.5,END_POS = 1863,
+                      SCORE_COL_NAME = "functional_classification",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BRCA1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],CUTOFF_USED = Thresholds$UNIV_BAP1[1],END_POS = 1863,        ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
+                      SCORE_COL_NAME = "ProFeat_expanded",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BRCA1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],CUTOFF_USED = Thresholds$UNIV_BAP1[2],END_POS = 1863,       ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
+                      SCORE_COL_NAME = "ProFeat_plus_expanded",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BRCA1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],CUTOFF_USED = 0.5,END_POS = 1863,
+                      SCORE_COL_NAME = "PP2",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BRCA1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+create_figure_heatmap(DATA = VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],CUTOFF_USED = 0.05,END_POS = 1863,
+                      SCORE_COL_NAME = "SIFT",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BRCA1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],CUTOFF_USED = Thresholds$BRCA1[1],END_POS = 1863,       ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
+                      SCORE_COL_NAME = "ProFeat_retrained",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BRCA1, split = "")[[1]],NO_PLOT_REF_AA = FALSE,
+                      MIN_SCORE = 0.495,MAX_SCORE = 0.502)#We zoom in to see a difference between benign and pathogenic
+
+create_figure_heatmap(DATA = VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],CUTOFF_USED = Thresholds$BRCA1[2],END_POS = 1863,       ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
+                      SCORE_COL_NAME = "ProFeat_retrained_plus",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BRCA1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+```
+
+
+
+# On TP53
+
+Heatmap TP53:
+
+```{r}
+create_figure_heatmap(DATA = VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],CUTOFF_USED = 0.5,END_POS = 393,
+                      SCORE_COL_NAME = "functional_classification",NUM_POS_PER_JUMP = 100,COLUMN_LABEL_2 = strsplit(TP53, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],CUTOFF_USED = Thresholds$UNIV_BAP1[1],END_POS = 393,       ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
+                      SCORE_COL_NAME = "ProFeat_expanded",NUM_POS_PER_JUMP = 100,COLUMN_LABEL_2 = strsplit(TP53, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],CUTOFF_USED = Thresholds$UNIV_BAP1[2],END_POS = 393,      ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
+                      SCORE_COL_NAME = "ProFeat_plus_expanded",NUM_POS_PER_JUMP = 100,COLUMN_LABEL_2 = strsplit(TP53, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],CUTOFF_USED = 0.5,END_POS = 393,
+                      SCORE_COL_NAME = "PP2",NUM_POS_PER_JUMP = 100,COLUMN_LABEL_2 = strsplit(TP53, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+create_figure_heatmap(DATA = VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],CUTOFF_USED = 0.05,END_POS = 393,
+                      SCORE_COL_NAME = "SIFT",NUM_POS_PER_JUMP = 100,COLUMN_LABEL_2 = strsplit(TP53, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+
+create_figure_heatmap(DATA = VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],CUTOFF_USED = Thresholds$P53[1],END_POS = 393,       ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
+                      SCORE_COL_NAME = "ProFeat_retrained",NUM_POS_PER_JUMP = 100,COLUMN_LABEL_2 = strsplit(TP53, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+create_figure_heatmap(DATA = VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],CUTOFF_USED = Thresholds$P53[2],END_POS = 393,     ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
+                      SCORE_COL_NAME = "ProFeat_retrained_plus",NUM_POS_PER_JUMP = 100,COLUMN_LABEL_2 = strsplit(TP53, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+```
+
+
+
+
+
+

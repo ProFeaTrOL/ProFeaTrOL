@@ -1,0 +1,82 @@
+---
+title: "Prepare SIFT and PolyPhen2 output"
+output: html_document
+date: "2025-09-29"
+---
+
+```{r}
+library(tidyr)
+library(dplyr)
+OUTPUT_FILE = "PATH/TO/PROFEATROL/SIFT_PolyPhen2_outputs"
+```
+
+
+```{r}
+setwd(OUTPUT_FILE)
+
+PolyPhen2_bap1 = read.table("PolyPhen2_bap1.txt",header =TRUE,sep = "\t", fill = TRUE, stringsAsFactors = FALSE,row.names = NULL,quote = "")
+SIFT_bap1 = read.table("SIFT_bap1.txt",header =TRUE,sep = "\t", fill = TRUE, stringsAsFactors = FALSE,row.names = NULL,quote = "")
+
+PolyPhen2_p53 = read.table("PolyPhen2_p53.txt",header =TRUE,sep = "\t", fill = TRUE, stringsAsFactors = FALSE,row.names = NULL,quote = "")
+SIFT_p53 = read.table("SIFT_p53.txt",header =TRUE,sep = "\t", fill = TRUE, stringsAsFactors = FALSE,row.names = NULL,quote = "")
+
+PolyPhen2_brca1 = read.table("PolyPhen2_brca1.txt",header =TRUE,sep = "\t", fill = TRUE, stringsAsFactors = FALSE,row.names = NULL,quote = "")
+SIFT_brca1 = read.table("SIFT_brca1.txt",header =TRUE,sep = "\t", fill = TRUE, stringsAsFactors = FALSE,row.names = NULL,quote = "")
+
+```
+
+
+Shape PolyPhen2 in a easy to use way
+```{r}
+
+Prepare_PP2 <- function(PolyPhen2){
+PolyPhen2 <- PolyPhen2 %>% mutate_all(~ gsub(" ", "", .))
+PolyPhen2$Prediction = "BENIGN"
+PolyPhen2$Prediction[PolyPhen2$pph2_prob >= 0.5] = "DELETERIOUS"
+PolyPhen2$VARIANT = paste(PolyPhen2$aa1,PolyPhen2$pos,PolyPhen2$aa2,sep = "")
+
+PolyPhen2 = PolyPhen2[c("VARIANT","Prediction","pph2_prob")]
+return(PolyPhen2)}
+
+
+Prepare_SIFT <- function(SIFT){
+SIFT = SIFT[!SIFT$pos == "pos",]
+SIFT <- SIFT %>%
+  separate(pos, into = c("pos", "proba"), sep = " ", fill = "right")
+SIFT$Original = gsub("[0-9]","",SIFT$pos)
+SIFT$pos = gsub("[A-Za-z]","",SIFT$pos)
+SIFT_long <- SIFT %>%
+  pivot_longer(cols = A:Y, names_to = "Mutant", values_to = "Probability")
+SIFT_long$Prediction = "BENIGN"
+SIFT_long$Prediction[SIFT_long$Probability <= 0.05] = "DELETERIOUS"
+SIFT_long$VARIANT = paste(SIFT_long$Original,SIFT_long$pos,SIFT_long$Mutant,sep = "")
+SIFT_long = SIFT_long[c("VARIANT","Prediction","Probability")]
+return(SIFT_long)}
+
+
+PolyPhen2_bap1 = Prepare_PP2(PolyPhen2_bap1)
+SIFT_bap1 = Prepare_SIFT(SIFT_bap1)
+
+PolyPhen2_p53 = Prepare_PP2(PolyPhen2_p53)
+SIFT_p53 = Prepare_SIFT(SIFT_p53)
+
+PolyPhen2_brca1 = Prepare_PP2(PolyPhen2_brca1)
+SIFT_brca1 = Prepare_SIFT(SIFT_brca1)
+
+```
+
+Save Sift and PP2 files
+```{r}
+setwd(OUTPUT_FILE)
+
+write.table(SIFT_bap1,"SIFT_bap1.tsv",sep = "\t",row.names = FALSE,col.names = TRUE,quote = FALSE)
+write.table(PolyPhen2_bap1,"PolyPhen2_bap1.tsv",sep = "\t",row.names = FALSE,col.names = TRUE,quote = FALSE)
+
+write.table(SIFT_p53,"SIFT_p53.tsv",sep = "\t",row.names = FALSE,col.names = TRUE,quote = FALSE)
+write.table(PolyPhen2_p53,"PolyPhen2_p53.tsv",sep = "\t",row.names = FALSE,col.names = TRUE,quote = FALSE)
+
+write.table(SIFT_brca1,"SIFT_brca1.tsv",sep = "\t",row.names = FALSE,col.names = TRUE,quote = FALSE)
+write.table(PolyPhen2_brca1,"PolyPhen2_brca1.tsv",sep = "\t",row.names = FALSE,col.names = TRUE,quote = FALSE)
+
+```
+
