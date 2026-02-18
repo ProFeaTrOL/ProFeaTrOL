@@ -1,0 +1,828 @@
+---
+title: "Creation figures"
+output: html_document
+date: "2025-09-30"
+---
+
+## In this document, we are creating the different figures that will be plotted in the paper
+
+
+# We first call for the packages and load the predictions:
+
+Packages:
+
+```{r}
+library(ggplot2)
+library(ggvenn)
+library(pROC)
+library(gridExtra)
+library(tidyverse)
+library(dplyr)
+library(stringr)
+library(reshape2)
+library(ggnewscale)
+
+PREDICTION_THRESHOLD_DIRECTORY = "PATH/TO/PROFEATROL/Predictions_with_adapted_thresholds"
+
+```
+
+Import predictions datasets:
+
+```{r}
+setwd(PREDICTION_THRESHOLD_DIRECTORY)
+
+TRAINING_BAP1 = read.table("TRAINING_BAP1_final.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_BAP1 = read.table("VALIDATION_BAP1_final.tsv",sep = "\t",header = TRUE,quote = "")
+TESTING_BAP1 = read.table("TESTING_BAP1_final.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_BRCA1 = read.table("TRAINING_BRCA1_final.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_BRCA1 = read.table("VALIDATION_BRCA1_final.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_TP53 = read.table("TRAINING_TP53_final.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_TP53 = read.table("VALIDATION_TP53_final.tsv",sep = "\t",header = TRUE,quote = "")
+
+```
+
+# We first create figures about ROC curves:
+
+```{r}
+
+######## THIS FIRST ROC CURVE FUNCTION IS USED ON THE MODEL APPLICABLE ONLY WITH BAP1
+create_roc_final_BAP1 = function(DATA){
+
+
+  #######################################################
+  ### We here initiate the roc curves
+  
+  roc_profeat <- roc(DATA$functional_classification, DATA$ProFeat_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_profeat_plus <- roc(DATA$functional_classification, DATA$ProFeat_plus_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_SIFT <- roc(DATA$functional_classification, DATA$SIFT_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_pp2 <- roc(DATA$functional_classification, DATA$PP2_proba,levels = c("BENIGN", "DELETERIOUS"))
+  
+  ####################################################
+  ### We create confidence intervals about the roc
+  
+  ci_profeat <- ci.auc(roc_profeat)
+  ci_profeat_plus <- ci.auc(roc_profeat_plus)
+  ci_SIFT <- ci.auc(roc_SIFT)
+  ci_pp2 <- ci.auc(roc_pp2)
+  
+  ######################################################
+  ### Here, we show if there is a significance between roc curves 
+  
+  print(roc.test(roc_profeat,roc_profeat_plus,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat_plus,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat_plus,method = "delong",conf.level=0.95))
+  
+  ########################################################
+  ### Compute AUC values
+  
+  auc_profeat <- round(auc(roc_profeat), 4)
+  auc_profeat_plus <- round(auc(roc_profeat_plus), 4)
+  auc_SIFT <- round(auc(roc_SIFT), 4)
+  auc_pp2 <- round(auc(roc_pp2), 4)
+  
+  
+  # Combine ROC curves
+  roc_list <- list("ProFeaTrOL" = roc_profeat,"ProFeaTrOL+" = roc_profeat_plus )
+  roc_list2 <- list("ProFeaTrOL" = roc_profeat,"ProFeaTrOL+" = roc_profeat_plus,  "PolyPhen-2" = roc_pp2,SIFT = roc_SIFT )
+  
+  
+  # Plot using ggroc
+  # First roc only plot profeat and profeat+
+  roc1 = ggroc(roc_list, aes = c("color"),size = 1) +
+    ggtitle("ROC of the different models") +
+    scale_color_manual(values = c("ProFeaTrOL" = "#AE123A","ProFeaTrOL+" = "#2E5A87")) +
+    theme_minimal() +
+    annotate("text", x = 0.4, y = 0.05, label = paste0("ProFeaTrOL, AUC = ", auc_profeat, ", CI: [",round(ci_profeat[1], 4)," - ",round(ci_profeat[3], 4),"]"), color = "#AE123A", size = 5) +
+    annotate("text", x = 0.4, y = 0.1, label = paste0("ProFeaTrOL+, AUC = ", auc_profeat_plus, ", CI: [",round(ci_profeat_plus[1], 4)," - ",round(ci_profeat_plus[3], 4),"]"), color = "#2E5A87", size = 5)
+
+
+  # Second roc also plot sift and pp2
+  roc2 = ggroc(roc_list2, aes = c("color"),size = 1) +
+    ggtitle("ROC comparing prediction tools and models") +
+    aes(linetype = name) +
+    scale_color_manual(values = c( "ProFeaTrOL" = "#AE123A", "PolyPhen-2" = "#1E1E1E","SIFT" = "#8D8D8D","ProFeaTrOL+" = "#2E5A87")) +
+    scale_linetype_manual(values = c("ProFeaTrOL" = "solid", "PolyPhen-2" = "dashed","SIFT" = "dashed","ProFeaTrOL+" = "solid")) +
+    theme_minimal() +
+    annotate("text", x = 0.4, y = 0.0, label = paste0("SIFT, AUC = ", auc_SIFT, ", CI: [",round(ci_SIFT[1], 4)," - ",round(ci_SIFT[3], 4),"]"), color = "#8D8D8D", size = 5) +
+    annotate("text", x = 0.4, y = 0.05, label = paste0("PolyPhen-2, AUC = ", auc_pp2, ", CI: [",round(ci_pp2[1], 4)," - ",round(ci_pp2[3], 4),"]"), color = "#1E1E1E", size = 5) +
+    annotate("text", x = 0.4, y = 0.1, label = paste0("ProFeaTrOL, AUC = ", auc_profeat, ", CI: [",round(ci_profeat[1], 4)," - ",round(ci_profeat[3], 4),"]"), color = "#AE123A", size = 5)+
+    annotate("text", x = 0.4, y = 0.15, label = paste0("ProFeaTrOL+, AUC = ", auc_profeat_plus, ", CI: [",round(ci_profeat_plus[1], 4)," - ",round(ci_profeat_plus[3], 4),"]"), color = "#2E5A87", size = 5)
+  
+  grid.arrange(roc1,roc2, ncol = 2)# In the end, the function plots the roc curves
+  
+}
+
+
+
+create_roc_final = function(DATA){ ###DEPRECATED, THERE ARE FUNCTIONS SPECIFIC FOR BRCA1 AND TP53
+
+  ## We initiate the rocs
+  roc_profeat_retrain <- roc(DATA$functional_classification, DATA$ProFeat_retrained_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_profeat_plus_retrain <- roc(DATA$functional_classification, DATA$ProFeat_retrained_plus_proba,levels = c("BENIGN", "DELETERIOUS"))
+  
+  roc_profeat <- roc(DATA$functional_classification, DATA$ProFeat_expanded_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_profeat_plus <- roc(DATA$functional_classification, DATA$ProFeat_plus_expanded_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_SIFT <- roc(DATA$functional_classification, DATA$SIFT_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_pp2 <- roc(DATA$functional_classification, DATA$PP2_proba,levels = c("BENIGN", "DELETERIOUS"))
+  
+  ####################################################
+  ## Here, confidence intervals are computed
+  
+  ci_profeat_retrain <- ci.auc(roc_profeat_retrain)
+  ci_profeat_plus_retrain <- ci.auc(roc_profeat_plus_retrain)
+  ci_profeat <- ci.auc(roc_profeat)
+  ci_profeat_plus <- ci.auc(roc_profeat_plus)
+  ci_SIFT <- ci.auc(roc_SIFT)
+  ci_pp2 <- ci.auc(roc_pp2)
+  
+  ######################################################
+  ## A comparison between the model and the model retrained is done (is the difference significant ?)
+  
+  print(roc.test(roc_profeat_plus_retrain,roc_profeat_plus,method = "delong",conf.level=0.95))
+  print(roc.test(roc_profeat_retrain,roc_profeat,method = "delong",conf.level=0.95))
+  
+  ## Are the model significant wit SIFT, PP2 and each other ?
+  print(roc.test(roc_profeat,roc_profeat_plus,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat_plus,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat_plus,method = "delong",conf.level=0.95))
+  
+  print(roc.test(roc_profeat_retrain,roc_profeat_plus_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat_plus_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat_plus_retrain,method = "delong",conf.level=0.95))
+  
+  print(roc.test(roc_profeat,roc_profeat_plus_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_profeat_plus,roc_profeat_retrain,method = "delong",conf.level=0.95))
+  
+  ########################################################
+  # Compute AUC values
+  
+  auc_profeat_retrain <- round(auc(roc_profeat_retrain), 4)
+  auc_profeat_plus_retrain <- round(auc(roc_profeat_plus_retrain), 4)
+  
+  
+  auc_profeat <- round(auc(roc_profeat), 4)
+  auc_profeat_plus <- round(auc(roc_profeat_plus), 4)
+  auc_SIFT <- round(auc(roc_SIFT), 4)
+  auc_pp2 <- round(auc(roc_pp2), 4)
+  
+  
+  
+
+  ################################################################################
+  #################### FIRST ROC MERGED TEST #####################################
+  
+  # Combine ROC curves
+  roc_list <- list("ProFeaTrOL-Ex retrained" =roc_profeat_retrain,"ProFeaTrOL-Ex+ retrained" =roc_profeat_plus_retrain,"ProFeaTrOL-Ex trained on BAP1" = roc_profeat,"ProFeaTrOL-Ex+ trained on BAP1" = roc_profeat_plus,  "PolyPhen-2" = roc_pp2,SIFT = roc_SIFT )
+  
+  # Plot using ggroc
+  roc_plot = ggroc(roc_list, aes = c("color"),size = 1) +
+    ggtitle("ROC comparing models retrained and models") +
+    aes(linetype = name) + 
+    scale_color_manual(values = c( "ProFeaTrOL-Ex+ retrained"= "#008897","ProFeaTrOL-Ex retrained"= "#C26B51","ProFeaTrOL-Ex trained on BAP1" = "#AE123A", "PolyPhen-2" = "#1E1E1E","SIFT" = "#8D8D8D","ProFeaTrOL-Ex+ trained on BAP1" = "#2E5A87")) +
+    scale_linetype_manual(values = c("ProFeaTrOL-Ex+ retrained"= "solid","ProFeaTrOL-Ex retrained"= "solid","ProFeaTrOL-Ex trained on BAP1" = "solid", "PolyPhen-2" = "dashed","SIFT" = "dashed","ProFeaTrOL-Ex+ trained on BAP1" = "solid")) +
+    theme_minimal() +
+
+    annotate("text", x = 0.4, y = 0.0, label = paste0("SIFT, AUC = ", auc_SIFT, ", CI: [",round(ci_SIFT[1], 4)," - ",round(ci_SIFT[3], 4),"]"), color = "#8D8D8D", size = 5) +
+    annotate("text", x = 0.4, y = 0.05, label = paste0("PolyPhen-2, AUC = ", auc_pp2, ", CI: [",round(ci_pp2[1], 4)," - ",round(ci_pp2[3], 4),"]"), color = "#1E1E1E", size = 5) +
+    annotate("text", x = 0.4, y = 0.15, label = paste0("ProFeaTrOL-Ex trained on BAP1, AUC = ", auc_profeat, ", CI: [",round(ci_profeat[1], 4)," - ",round(ci_profeat[3], 4),"]"), color = "#AE123A", size = 5)+
+    annotate("text", x = 0.4, y = 0.1, label = paste0("ProFeaTrOL-Ex+ trained on BAP1, AUC = ", auc_profeat_plus, ", CI: [",round(ci_profeat_plus[1], 4)," - ",round(ci_profeat_plus[3], 4),"]"), color = "#2E5A87", size = 5) +
+    annotate("text", x = 0.4, y = 0.25, label = paste0("ProFeaTrOL-Ex retrained, AUC = ", auc_profeat_retrain, ", CI: [",round(ci_profeat_retrain[1], 4)," - ",round(ci_profeat_retrain[3], 4),"]"), color = "#C26B51", size = 5) +
+    annotate("text", x = 0.4, y = 0.2, label = paste0("ProFeaTrOL-Ex+ retrained, AUC = ", auc_profeat_plus_retrain, ", CI: [",round(ci_profeat_plus_retrain[1], 4)," - ",round(ci_profeat_plus_retrain[3], 4),"]"), color = "#008897", size = 5)
+  
+  return(roc_plot)
+  
+}
+
+
+
+
+
+
+
+create_roc_final1 = function(DATA){###Function for BRCA1
+  
+  ## We initiate the rocs
+  roc_profeat_retrain <- roc(DATA$functional_classification, DATA$ProFeat_retrained_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_profeat_plus_retrain <- roc(DATA$functional_classification, DATA$ProFeat_retrained_plus_proba,levels = c("BENIGN", "DELETERIOUS"))
+  
+  roc_profeat <- roc(DATA$functional_classification, DATA$ProFeat_expanded_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_profeat_plus <- roc(DATA$functional_classification, DATA$ProFeat_plus_expanded_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_SIFT <- roc(DATA$functional_classification, DATA$SIFT_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_pp2 <- roc(DATA$functional_classification, DATA$PP2_proba,levels = c("BENIGN", "DELETERIOUS"))
+  
+  ####################################################
+  ## Here, confidence intervals are computed
+  
+  ci_profeat_retrain <- ci.auc(roc_profeat_retrain)
+  ci_profeat_plus_retrain <- ci.auc(roc_profeat_plus_retrain)
+  ci_profeat <- ci.auc(roc_profeat)
+  ci_profeat_plus <- ci.auc(roc_profeat_plus)
+  ci_SIFT <- ci.auc(roc_SIFT)
+  ci_pp2 <- ci.auc(roc_pp2)
+  
+  ######################################################
+  ## A comparison between the model and the model retrained is done (is the difference significant ?)
+  
+  print(roc.test(roc_profeat_plus_retrain,roc_profeat_plus,method = "delong",conf.level=0.95))
+  print(roc.test(roc_profeat_retrain,roc_profeat,method = "delong",conf.level=0.95))
+  
+  ## Are the model significant wit SIFT, PP2 and each other ?
+  print(roc.test(roc_profeat,roc_profeat_plus,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat_plus,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat_plus,method = "delong",conf.level=0.95))
+  
+  print(roc.test(roc_profeat_retrain,roc_profeat_plus_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat_plus_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat_plus_retrain,method = "delong",conf.level=0.95))
+  
+  print(roc.test(roc_profeat,roc_profeat_plus_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_profeat_plus,roc_profeat_retrain,method = "delong",conf.level=0.95))
+  
+  ########################################################
+  # Compute AUC values
+  
+  auc_profeat_retrain <- round(auc(roc_profeat_retrain), 4)
+  auc_profeat_plus_retrain <- round(auc(roc_profeat_plus_retrain), 4)
+  
+  
+  auc_profeat <- round(auc(roc_profeat), 4)
+  auc_profeat_plus <- round(auc(roc_profeat_plus), 4)
+  auc_SIFT <- round(auc(roc_SIFT), 4)
+  auc_pp2 <- round(auc(roc_pp2), 4)
+  
+  
+  
+  
+  ################################################################################
+  #################### FIRST ROC MERGED TEST #####################################
+  
+  # Combine ROC curves
+  roc_list <- list("ProFeaTrOL-Ex trained on BRCA1" =roc_profeat_retrain,"ProFeaTrOL-Ex+ trained on BRCA1" =roc_profeat_plus_retrain,"ProFeaTrOL-Ex" = roc_profeat,"ProFeaTrOL-Ex+" = roc_profeat_plus,  "PolyPhen-2" = roc_pp2,SIFT = roc_SIFT )
+  
+  # Plot using ggroc
+  roc_plot = ggroc(roc_list, aes = c("color"),size = 1) +
+    ggtitle("ROC comparing models trained on BRCA1 and models") +
+    aes(linetype = name) + 
+    scale_color_manual(values = c( "ProFeaTrOL-Ex+ trained on BRCA1"= "#008897","ProFeaTrOL-Ex trained on BRCA1"= "#C26B51","ProFeaTrOL-Ex" = "#AE123A", "PolyPhen-2" = "#1E1E1E","SIFT" = "#8D8D8D","ProFeaTrOL-Ex+" = "#2E5A87")) +
+    scale_linetype_manual(values = c("ProFeaTrOL-Ex+ trained on BRCA1"= "solid","ProFeaTrOL-Ex trained on BRCA1"= "solid","ProFeaTrOL-Ex" = "solid", "PolyPhen-2" = "dashed","SIFT" = "dashed","ProFeaTrOL-Ex+" = "solid")) +
+    theme_minimal() +
+    
+    annotate("text", x = 0.4, y = 0.0, label = paste0("SIFT, AUC = ", auc_SIFT, ", CI: [",round(ci_SIFT[1], 4)," - ",round(ci_SIFT[3], 4),"]"), color = "#8D8D8D", size = 5) +
+    annotate("text", x = 0.4, y = 0.05, label = paste0("PolyPhen-2, AUC = ", auc_pp2, ", CI: [",round(ci_pp2[1], 4)," - ",round(ci_pp2[3], 4),"]"), color = "#1E1E1E", size = 5) +
+    annotate("text", x = 0.4, y = 0.1, label = paste0("ProFeaTrOL-Ex, AUC = ", auc_profeat, ", CI: [",round(ci_profeat[1], 4)," - ",round(ci_profeat[3], 4),"]"), color = "#AE123A", size = 5)+
+    annotate("text", x = 0.4, y = 0.15, label = paste0("ProFeaTrOL-Ex+, AUC = ", auc_profeat_plus, ", CI: [",round(ci_profeat_plus[1], 4)," - ",round(ci_profeat_plus[3], 4),"]"), color = "#2E5A87", size = 5) +
+    annotate("text", x = 0.4, y = 0.2, label = paste0("ProFeaTrOL-Ex trained on BRCA1, AUC = ", auc_profeat_retrain, ", CI: [",round(ci_profeat_retrain[1], 4)," - ",round(ci_profeat_retrain[3], 4),"]"), color = "#C26B51", size = 5) +
+    annotate("text", x = 0.4, y = 0.25, label = paste0("ProFeaTrOL-Ex+ trained on BRCA1, AUC = ", auc_profeat_plus_retrain, ", CI: [",round(ci_profeat_plus_retrain[1], 4)," - ",round(ci_profeat_plus_retrain[3], 4),"]"), color = "#008897", size = 5)
+  
+  return(roc_plot)
+  
+}
+
+
+
+create_roc_final2 = function(DATA){ ###FUNCTION FOR TP53
+  
+  ## We initiate the rocs
+  roc_profeat_retrain <- roc(DATA$functional_classification, DATA$ProFeat_retrained_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_profeat_plus_retrain <- roc(DATA$functional_classification, DATA$ProFeat_retrained_plus_proba,levels = c("BENIGN", "DELETERIOUS"))
+  
+  roc_profeat <- roc(DATA$functional_classification, DATA$ProFeat_expanded_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_profeat_plus <- roc(DATA$functional_classification, DATA$ProFeat_plus_expanded_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_SIFT <- roc(DATA$functional_classification, DATA$SIFT_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_pp2 <- roc(DATA$functional_classification, DATA$PP2_proba,levels = c("BENIGN", "DELETERIOUS"))
+  
+  ####################################################
+  ## Here, confidence intervals are computed
+  
+  ci_profeat_retrain <- ci.auc(roc_profeat_retrain)
+  ci_profeat_plus_retrain <- ci.auc(roc_profeat_plus_retrain)
+  ci_profeat <- ci.auc(roc_profeat)
+  ci_profeat_plus <- ci.auc(roc_profeat_plus)
+  ci_SIFT <- ci.auc(roc_SIFT)
+  ci_pp2 <- ci.auc(roc_pp2)
+  
+  ######################################################
+  ## A comparison between the model and the model retrained is done (is the difference significant ?)
+  
+  print(roc.test(roc_profeat_plus_retrain,roc_profeat_plus,method = "delong",conf.level=0.95))
+  print(roc.test(roc_profeat_retrain,roc_profeat,method = "delong",conf.level=0.95))
+  
+  ## Are the model significant wit SIFT, PP2 and each other ?
+  print(roc.test(roc_profeat,roc_profeat_plus,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat_plus,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat_plus,method = "delong",conf.level=0.95))
+  
+  print(roc.test(roc_profeat_retrain,roc_profeat_plus_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_SIFT,roc_profeat_plus_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_pp2,roc_profeat_plus_retrain,method = "delong",conf.level=0.95))
+  
+  print(roc.test(roc_profeat,roc_profeat_plus_retrain,method = "delong",conf.level=0.95))
+  print(roc.test(roc_profeat_plus,roc_profeat_retrain,method = "delong",conf.level=0.95))
+  
+  ########################################################
+  # Compute AUC values
+  
+  auc_profeat_retrain <- round(auc(roc_profeat_retrain), 4)
+  auc_profeat_plus_retrain <- round(auc(roc_profeat_plus_retrain), 4)
+  
+  
+  auc_profeat <- round(auc(roc_profeat), 4)
+  auc_profeat_plus <- round(auc(roc_profeat_plus), 4)
+  auc_SIFT <- round(auc(roc_SIFT), 4)
+  auc_pp2 <- round(auc(roc_pp2), 4)
+  
+  
+  
+  
+  ################################################################################
+  #################### FIRST ROC MERGED TEST #####################################
+  
+  # Combine ROC curves
+  roc_list <- list("ProFeaTrOL-Ex trained on TP53" =roc_profeat_retrain,"ProFeaTrOL-Ex+ trained on TP53" =roc_profeat_plus_retrain,"ProFeaTrOL-Ex" = roc_profeat,"ProFeaTrOL-Ex+" = roc_profeat_plus,"PolyPhen-2" = roc_pp2,SIFT = roc_SIFT )
+  
+  # Plot using ggroc
+  roc_plot = ggroc(roc_list, aes = c("color"),size = 1) +
+    ggtitle("ROC comparing models trained on TP53 and models") +
+    aes(linetype = name) + 
+    scale_color_manual(values = c( "ProFeaTrOL-Ex+ trained on TP53"= "#008897","ProFeaTrOL-Ex trained on TP53"= "#C26B51","ProFeaTrOL-Ex" = "#AE123A", "PolyPhen-2" = "#1E1E1E","SIFT" = "#8D8D8D","ProFeaTrOL-Ex+" = "#2E5A87")) +
+    scale_linetype_manual(values = c("ProFeaTrOL-Ex+ trained on TP53"= "solid","ProFeaTrOL-Ex trained on TP53"= "solid","ProFeaTrOL-Ex" = "solid", "PolyPhen-2" = "dashed","SIFT" = "dashed","ProFeaTrOL-Ex+" = "solid")) +
+    theme_minimal() +
+    
+    annotate("text", x = 0.4, y = 0.0, label = paste0("SIFT, AUC = ", auc_SIFT, ", CI: [",round(ci_SIFT[1], 4)," - ",round(ci_SIFT[3], 4),"]"), color = "#8D8D8D", size = 5) +
+    annotate("text", x = 0.4, y = 0.05, label = paste0("PolyPhen-2, AUC = ", auc_pp2, ", CI: [",round(ci_pp2[1], 4)," - ",round(ci_pp2[3], 4),"]"), color = "#1E1E1E", size = 5) +
+    annotate("text", x = 0.4, y = 0.1, label = paste0("ProFeaTrOL-Ex, AUC = ", auc_profeat, ", CI: [",round(ci_profeat[1], 4)," - ",round(ci_profeat[3], 4),"]"), color = "#AE123A", size = 5)+
+    annotate("text", x = 0.4, y = 0.15, label = paste0("ProFeaTrOL-Ex+, AUC = ", auc_profeat_plus, ", CI: [",round(ci_profeat_plus[1], 4)," - ",round(ci_profeat_plus[3], 4),"]"), color = "#2E5A87", size = 5) +
+    annotate("text", x = 0.4, y = 0.2, label = paste0("ProFeaTrOL-Ex trained on TP53, AUC = ", auc_profeat_retrain, ", CI: [",round(ci_profeat_retrain[1], 4)," - ",round(ci_profeat_retrain[3], 4),"]"), color = "#C26B51", size = 5) +
+    annotate("text", x = 0.4, y = 0.25, label = paste0("ProFeaTrOL-Ex+ trained on TP53, AUC = ", auc_profeat_plus_retrain, ", CI: [",round(ci_profeat_plus_retrain[1], 4)," - ",round(ci_profeat_plus_retrain[3], 4),"]"), color = "#008897", size = 5)
+  
+  return(roc_plot)
+  
+}
+
+
+
+
+
+
+
+
+
+
+
+create_roc_ProFeaTrOL_vs_ProFeaTrOLEx = function(DATA){
+
+  ## We initiate the rocs
+  roc_profeat <- roc(DATA$functional_classification, DATA$ProFeat_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_profeat_plus <- roc(DATA$functional_classification, DATA$ProFeat_plus_proba,levels = c("BENIGN", "DELETERIOUS"))
+  
+  roc_profeat_ex <- roc(DATA$functional_classification, DATA$ProFeat_expanded_proba,levels = c("BENIGN", "DELETERIOUS"))
+  roc_profeat_ex_plus <- roc(DATA$functional_classification, DATA$ProFeat_plus_expanded_proba,levels = c("BENIGN", "DELETERIOUS"))
+
+  ####################################################
+  ## Here, confidence intervals are computed
+  
+  ci_profeat_ex <- ci.auc(roc_profeat_ex)
+  ci_profeat_ex_plus <- ci.auc(roc_profeat_ex_plus)
+  ci_profeat <- ci.auc(roc_profeat)
+  ci_profeat_plus <- ci.auc(roc_profeat_plus)
+
+  
+  ######################################################
+  ## A comparison between the model and the model retrained is done (is the difference significant ?)
+  
+  print(roc.test(roc_profeat_ex_plus,roc_profeat_plus,method = "delong",conf.level=0.95))
+  print(roc.test(roc_profeat_ex,roc_profeat,method = "delong",conf.level=0.95))
+  
+  print(roc.test(roc_profeat_ex_plus,roc_profeat_ex,method = "delong",conf.level=0.95))
+  print(roc.test(roc_profeat_plus,roc_profeat,method = "delong",conf.level=0.95))
+  
+  ########################################################
+  # Compute AUC values
+  
+  auc_profeat_ex <- round(auc(roc_profeat_ex), 4)
+  auc_profeat_ex_plus <- round(auc(roc_profeat_ex_plus), 4)
+  
+  auc_profeat <- round(auc(roc_profeat), 4)
+  auc_profeat_plus <- round(auc(roc_profeat_plus), 4)
+
+  
+
+  ################################################################################
+  #################### FIRST ROC MERGED TEST #####################################
+  
+  # Combine ROC curves
+  roc_list_old <- list("ProFeaTrOL trained on BAP1" = roc_profeat,"ProFeaTrOL+ trained on BAP1" = roc_profeat_plus,"ProFeaTrOL-Ex trained on BAP1" =roc_profeat_ex,"ProFeaTrOL-Ex+ trained on BAP1" =roc_profeat_ex_plus)
+  
+  
+  # Plot using ggroc
+  roc_plot_old = ggroc(roc_list_old, aes = c("color"),size = 1) +
+    ggtitle("ROC comparing models retrained and models") +
+    scale_color_manual(values = c( "ProFeaTrOL-Ex+ trained on BAP1"= "#008897","ProFeaTrOL-Ex trained on BAP1"= "#C26B51","ProFeaTrOL trained on BAP1" = "#AE123A","ProFeaTrOL+ trained on BAP1" = "#2E5A87")) +
+    theme_minimal() +
+
+    annotate("text", x = 0.4, y = 0.25, label = paste0("ProFeaTrOL trained on BAP1, AUC = ", auc_profeat, ", CI: [",round(ci_profeat[1], 4)," - ",round(ci_profeat[3], 4),"]"), color = "#AE123A", size = 5)+
+    annotate("text", x = 0.4, y = 0.2, label = paste0("ProFeaTrOL+ trained on BAP1, AUC = ", auc_profeat_plus, ", CI: [",round(ci_profeat_plus[1], 4)," - ",round(ci_profeat_plus[3], 4),"]"), color = "#2E5A87", size = 5) +
+    annotate("text", x = 0.4, y = 0.15, label = paste0("ProFeaTrOL-Ex trained on BAP1, AUC = ", auc_profeat_ex, ", CI: [",round(ci_profeat_ex[1], 4)," - ",round(ci_profeat_ex[3], 4),"]"), color = "#C26B51", size = 5) +
+    annotate("text", x = 0.4, y = 0.1, label = paste0("ProFeaTrOL-Ex+ trained on BAP1, AUC = ", auc_profeat_ex_plus, ", CI: [",round(ci_profeat_ex_plus[1], 4)," - ",round(ci_profeat_ex_plus[3], 4),"]"), color = "#008897", size = 5)
+  
+  
+  
+    # Combine ROC curves
+  roc_list <- list("ProFeaTrOL-Ex" =roc_profeat_ex,"ProFeaTrOL-Ex+" =roc_profeat_ex_plus)
+  
+  # Plot using ggroc
+  roc_plot = ggroc(roc_list, aes = c("color"),size = 1) +
+    ggtitle("ROC comparing models retrained and models") +
+    scale_color_manual(values = c( "ProFeaTrOL-Ex+"= "#2E5A87","ProFeaTrOL-Ex"= "#AE123A")) +
+    theme_minimal() +
+    annotate("text", x = 0.4, y = 0.1, label = paste0("ProFeaTrOL-Ex, AUC = ", auc_profeat_ex, ", CI: [",round(ci_profeat_ex[1], 4)," - ",round(ci_profeat_ex[3], 4),"]"), color = "#AE123A", size = 5) +
+    annotate("text", x = 0.4, y = 0.15, label = paste0("ProFeaTrOL-Ex+, AUC = ", auc_profeat_ex_plus, ", CI: [",round(ci_profeat_ex_plus[1], 4)," - ",round(ci_profeat_ex_plus[3], 4),"]"), color = "#2E5A87", size = 5)
+  
+  return(roc_plot)
+  
+}
+
+
+```
+
+
+
+# We then create barplot figures comparing the number of predictions
+
+
+```{r}
+
+### Main barplot, used only on bap1 model
+Create_barplot = function(Merged,STEP){
+  Merged = Merged[c("functional_classification","SIFT","PP2","ProFeat","ProFeat_plus")]
+  colnames(Merged) = c("Dataset","SIFT","PolyPhen-2","ProFeaTrOL","ProFeaTrOL+")
+  
+  Merged$SIFT[Merged$SIFT == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$SIFT[Merged$SIFT == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  Merged$`PolyPhen-2`[Merged$`PolyPhen-2` == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$`PolyPhen-2`[Merged$`PolyPhen-2` == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  Merged$ProFeaTrOL[Merged$ProFeaTrOL == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$ProFeaTrOL[Merged$ProFeaTrOL == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  Merged$`ProFeaTrOL+`[Merged$`ProFeaTrOL+` == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$`ProFeaTrOL+`[Merged$`ProFeaTrOL+` == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  
+  Merged_pivot <- pivot_longer(Merged, cols = everything(), names_to = "variable", values_to = "value")
+  
+  Merged_pivot$value[is.na(Merged_pivot$value)] = "Unknown"
+  Merged_pivot$value = factor(Merged_pivot$value,levels = c("Unknown","BENIGN","False benign","False deleterious","DELETERIOUS"))
+  
+  
+  NB_DEL = length(Merged$Dataset[Merged$Dataset == "DELETERIOUS"])
+  
+  Merged_pivot$variable <- factor(Merged_pivot$variable, levels = c("Dataset","ProFeaTrOL","ProFeaTrOL+","PolyPhen-2","SIFT"))
+  
+  plot <- ggplot(Merged_pivot, aes(x = variable, fill = value)) +
+    geom_bar(position = "stack") +
+    scale_fill_manual(values = c("DELETERIOUS" = "#fde725","BENIGN" = "#440154",
+                                 "False deleterious" = "#5ec962","False benign" = "#21918c","Unknown" = "grey")) +  
+    labs(x = "Method used", y = "No. missense SNVs", title = "Barplot of the variants detected as benign or deleterious") +
+    geom_hline(yintercept = NB_DEL, linetype = "dotted", color = "red", linewidth = 1)+
+    scale_y_continuous(limits = c(0, length(Merged$Dataset) + STEP),breaks = seq(0, length(Merged$Dataset) + STEP, by = STEP)) +
+    theme_minimal()
+  
+  return(plot)
+}
+
+
+
+
+
+
+### Barplot used on BRCA1 and TP53 on clinvar's data
+Create_barplot_modeL_retrain = function(Merged,STEP){
+  Merged = Merged[c("functional_classification","SIFT","PP2","ProFeat_expanded","ProFeat_plus_expanded","ProFeat_retrained","ProFeat_retrained_plus")]
+  colnames(Merged) = c("Dataset","SIFT","PolyPhen-2","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","ProFeaTrOL_Ex trained","ProFeaTrOL_Ex+ trained")
+
+  
+  Merged$SIFT[Merged$SIFT == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$SIFT[Merged$SIFT == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  Merged$`PolyPhen-2`[Merged$`PolyPhen-2` == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$`PolyPhen-2`[Merged$`PolyPhen-2` == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  Merged$ProFeaTrOL_Ex[Merged$ProFeaTrOL_Ex == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$ProFeaTrOL_Ex[Merged$ProFeaTrOL_Ex == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  Merged$`ProFeaTrOL_Ex+`[Merged$`ProFeaTrOL_Ex+` == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$`ProFeaTrOL_Ex+`[Merged$`ProFeaTrOL_Ex+` == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  
+  Merged$`ProFeaTrOL_Ex trained`[Merged$`ProFeaTrOL_Ex trained` == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$`ProFeaTrOL_Ex trained`[Merged$`ProFeaTrOL_Ex trained` == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  Merged$`ProFeaTrOL_Ex+ trained`[Merged$`ProFeaTrOL_Ex+ trained` == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$`ProFeaTrOL_Ex+ trained`[Merged$`ProFeaTrOL_Ex+ trained` == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  
+  Merged_pivot <- pivot_longer(Merged, cols = everything(), names_to = "variable", values_to = "value")
+  
+  Merged_pivot$value[is.na(Merged_pivot$value)] = "Unknown"
+  Merged_pivot$value = factor(Merged_pivot$value,levels = c("Unknown","BENIGN","False benign","False deleterious","DELETERIOUS"))
+  
+  
+  NB_DEL = length(Merged$Dataset[Merged$Dataset == "DELETERIOUS"])
+  
+  Merged_pivot$variable <- factor(Merged_pivot$variable, levels = c("Dataset","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","ProFeaTrOL_Ex trained","ProFeaTrOL_Ex+ trained","PolyPhen-2","SIFT"))
+  
+  plot <- ggplot(Merged_pivot, aes(x = variable, fill = value)) +
+    geom_bar(position = "stack") +
+    scale_fill_manual(values = c("DELETERIOUS" = "#fde725","BENIGN" = "#440154",
+                                 "False deleterious" = "#5ec962","False benign" = "#21918c","Unknown" = "grey")) +  
+    labs(x = "Method used", y = "No. missense SNVs", title = "Barplot of the variants detected as benign or deleterious") +
+    geom_hline(yintercept = NB_DEL, linetype = "dotted", color = "red", linewidth = 1)+
+    scale_y_continuous(limits = c(0, length(Merged$Dataset) + STEP),breaks = seq(0, length(Merged$Dataset) + STEP, by = STEP)) +
+    theme_minimal()
+  
+  return(plot)
+}
+
+
+
+
+
+
+
+
+### Barplot used on BAP1 on clinvar's data (between ProFeaTrOL and ProFeaTrOL-Ex)
+Create_barplot_modeL_ProFeaTrOL_vs_ProFeaTrOLEx = function(Merged,STEP){
+  Merged = Merged[c("functional_classification","ProFeat_expanded","ProFeat_plus_expanded","ProFeat","ProFeat_plus")]
+  colnames(Merged) = c("Dataset","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","ProFeaTrOL","ProFeaTrOL+")
+
+  Merged$ProFeaTrOL_Ex[Merged$ProFeaTrOL_Ex == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$ProFeaTrOL_Ex[Merged$ProFeaTrOL_Ex == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  Merged$`ProFeaTrOL_Ex+`[Merged$`ProFeaTrOL_Ex+` == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$`ProFeaTrOL_Ex+`[Merged$`ProFeaTrOL_Ex+` == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  
+  Merged$ProFeaTrOL[Merged$ProFeaTrOL == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$ProFeaTrOL[Merged$ProFeaTrOL == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  Merged$`ProFeaTrOL+`[Merged$`ProFeaTrOL+` == "DELETERIOUS" & Merged$Dataset == "BENIGN"] = "False deleterious"
+  Merged$`ProFeaTrOL+`[Merged$`ProFeaTrOL+` == "BENIGN" & Merged$Dataset == "DELETERIOUS"] = "False benign"
+  
+  
+  Merged_pivot <- pivot_longer(Merged, cols = everything(), names_to = "variable", values_to = "value")
+  
+  Merged_pivot$value[is.na(Merged_pivot$value)] = "Unknown"
+  Merged_pivot$value = factor(Merged_pivot$value,levels = c("Unknown","BENIGN","False benign","False deleterious","DELETERIOUS"))
+  
+  
+  NB_DEL = length(Merged$Dataset[Merged$Dataset == "DELETERIOUS"])
+  
+  Merged_pivot$variable <- factor(Merged_pivot$variable, levels = c("Dataset","ProFeaTrOL_Ex","ProFeaTrOL","ProFeaTrOL_Ex+","ProFeaTrOL+"))
+  
+  plot <- ggplot(Merged_pivot, aes(x = variable, fill = value)) +
+    geom_bar(position = "stack") +
+    scale_fill_manual(values = c("DELETERIOUS" = "#fde725","BENIGN" = "#440154",
+                                 "False deleterious" = "#5ec962","False benign" = "#21918c","Unknown" = "grey")) +  
+    labs(x = "Method used", y = "No. missense SNVs", title = "Barplot of the variants detected as benign or deleterious") +
+    geom_hline(yintercept = NB_DEL, linetype = "dotted", color = "red", linewidth = 1)+
+    scale_y_continuous(limits = c(0, length(Merged$Dataset) + STEP),breaks = seq(0, length(Merged$Dataset) + STEP, by = STEP)) +
+    theme_minimal()
+  
+  return(plot)
+}
+
+
+```
+
+
+## We also create barplots applied only on the VUS
+
+
+```{r}
+
+### Main barplot, used only on bap1 model
+Create_barplot_VUS = function(Merged,STEP){
+  Merged = Merged[Merged$functional_classification == "Unknown",]
+  Merged = Merged[c("SIFT","PP2","ProFeat","ProFeat_plus")]
+  colnames(Merged) = c("SIFT","Polyphen-2","ProFeaTrOL","ProFeaTrOL+")
+  
+  Merged_pivot <- pivot_longer(Merged, cols = everything(), names_to = "variable", values_to = "value")
+  
+  Merged_pivot$value = factor(Merged_pivot$value,levels = c("BENIGN","DELETERIOUS"))
+  
+  #Merged_pivot$variable <- factor(Merged_pivot$variable, levels = c("ProFeaTrOL","ProFeaTrOL+","SIFT","Polyphen-2"))
+  
+  plot <- ggplot(Merged_pivot, aes(x = variable, fill = value)) +
+    geom_bar(position = "stack") +
+    scale_fill_manual(values = c("DELETERIOUS" = "#fde725","BENIGN" = "#440154"))+
+    labs(x = "Method used", y = "Number of variants", title = "Barplot of the variants detected as benign or deleterious") +
+    scale_y_continuous(limits = c(0, length(Merged$SIFT) + STEP),breaks = seq(0, length(Merged$SIFT) + STEP, by = STEP)) +
+    theme_minimal()
+  
+  return(plot)
+}
+
+
+
+
+
+
+### Barplot used on BRCA1 and TP53 on clinvar's data
+Create_barplot_modeL_retrain_VUS = function(Merged,STEP){
+  Merged = Merged[Merged$functional_classification == "Unknown",]
+  Merged = Merged[c("SIFT","PP2","ProFeat_expanded","ProFeat_plus_expanded","ProFeat_retrained","ProFeat_retrained_plus")]
+  colnames(Merged) = c("SIFT","Polyphen-2","ProFeaTrOL-Ex","ProFeaTrOL-Ex+","ProFeaTrOL-Ex_trained","ProFeaTrOL-Ex+_trained")
+
+  
+ 
+  
+  Merged_pivot <- pivot_longer(Merged, cols = everything(), names_to = "variable", values_to = "value")
+  
+  Merged_pivot$value = factor(Merged_pivot$value,levels = c("BENIGN","DELETERIOUS"))
+  
+  Merged_pivot$variable <- factor(Merged_pivot$variable, levels = c("ProFeaTrOL-Ex","ProFeaTrOL-Ex_trained","ProFeaTrOL-Ex+","ProFeaTrOL-Ex+_trained","Polyphen-2","SIFT"))
+  
+  plot <- ggplot(Merged_pivot, aes(x = variable, fill = value)) +
+    geom_bar(position = "stack") +
+    scale_fill_manual(values = c("DELETERIOUS" = "#fde725","BENIGN" = "#440154"))+
+    labs(x = "Method used", y = "Number of variants", title = "Barplot of the variants detected as benign or deleterious") +
+    scale_y_continuous(limits = c(0, length(Merged$SIFT) + STEP),breaks = seq(0, length(Merged$SIFT) + STEP, by = STEP)) +
+    theme_minimal()
+  
+  return(plot)
+}
+
+
+```
+
+
+
+
+
+
+
+## We now start creating the figures using the above functions: 
+
+#On BAP1 (training and validation)
+ROC bap1 training:
+```{r}
+create_roc_final_BAP1(TRAINING_BAP1)
+```
+
+
+ROC bap1 validation:
+```{r}
+create_roc_final_BAP1(VALIDATION_BAP1)
+```
+
+Barplot BAP1 validation:
+
+```{r}
+Create_barplot(VALIDATION_BAP1,100)
+```
+
+
+
+### BAP1 TEST Dataset:
+We use ClinVar. 3 tests: one with all ClinVar's missense variants, one with all variants not in training, one with all variants not in training or validation.
+
+# On Bap1 ClinVar (all)
+ROC bap1 test dataset:
+```{r}
+create_roc_final_BAP1(TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),])
+```
+
+Barplot BAP1 test dataset:
+
+```{r}
+Create_barplot(TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],20) ### NO VUS here
+```
+Barplot with VUS
+```{r}
+Create_barplot_VUS(TESTING_BAP1[TESTING_BAP1$functional_classification == "Unknown",],100)
+```
+
+# On Bap1 ClinVar (all not training)
+ROC bap1 test dataset:
+
+```{r}
+CLINVAR_NOT_TRAINING = TESTING_BAP1[!(TESTING_BAP1$VARIANT %in% TRAINING_BAP1$VARIANT),]
+CLINVAR_NOT_TRAINING = CLINVAR_NOT_TRAINING[!(CLINVAR_NOT_TRAINING$functional_classification == "Unknown"),] ### We won't look at the VUS
+```
+
+
+```{r}
+create_roc_final_BAP1(CLINVAR_NOT_TRAINING)
+```
+
+Barplot BAP1 test dataset:
+
+```{r}
+Create_barplot(CLINVAR_NOT_TRAINING,20) ### NO VUS here
+```
+
+# On Bap1 ClinVar (all not training or validation)
+ROC bap1 test dataset:
+
+```{r}
+CLINVAR_NOT_TRAINING_VALIDATION = CLINVAR_NOT_TRAINING[!(CLINVAR_NOT_TRAINING$VARIANT %in% VALIDATION_BAP1$VARIANT),]
+```
+
+
+```{r}
+create_roc_final_BAP1(CLINVAR_NOT_TRAINING_VALIDATION)
+```
+
+Barplot BAP1 test dataset:
+
+```{r}
+Create_barplot(CLINVAR_NOT_TRAINING_VALIDATION,10) ### NO VUS here
+```
+
+
+
+
+
+
+
+
+
+
+
+
+# On BRCA1
+ROC BRCA1 (validation set)
+
+```{r}
+create_roc_final1(VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),])
+```
+
+
+Barplot BRCA1
+
+```{r}
+Create_barplot_modeL_retrain(VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],100)
+```
+Barplot with VUS
+```{r}
+Create_barplot_modeL_retrain_VUS(VALIDATION_BRCA1[VALIDATION_BRCA1$functional_classification == "Unknown",],100)
+```
+
+
+
+
+# On TP53
+ROC TP53 (validation set)
+
+```{r}
+create_roc_final2(VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),])
+```
+
+
+Barplot TP53
+
+```{r}
+Create_barplot_modeL_retrain(VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],50)
+```
+Barplot with VUS
+```{r}
+Create_barplot_modeL_retrain_VUS(VALIDATION_TP53[VALIDATION_TP53$functional_classification == "Unknown",],100)
+```
+
+
+
+#We also creates a roc curve and barplot on ClinVar test dataset between ProFeaTrOL and ProFeaTrOL-Ex 
+
+
+First, we do a ROC
+```{r}
+create_roc_ProFeaTrOL_vs_ProFeaTrOLEx(TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),])
+```
+
+Then we do a barplot
+```{r}
+Create_barplot_modeL_ProFeaTrOL_vs_ProFeaTrOLEx(TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],20)
+```
+
+
+
+
+
+
+

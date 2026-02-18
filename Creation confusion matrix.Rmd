@@ -1,0 +1,290 @@
+---
+title: "Create confusion matrix"
+output: html_document
+date: "2025-09-30"
+---
+
+### THIS R file helps to create the confusion matrix
+
+We first load the required Directory 
+
+```{r}
+INPUT_DIRECTORY = "PATH/TO/PROFEATROL/Predictions_with_adapted_thresholds"
+```
+
+
+
+We then load the datas
+
+```{r}
+setwd(INPUT_DIRECTORY)
+
+TRAINING_BAP1 = read.table("TRAINING_BAP1_final.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_BAP1 = read.table("VALIDATION_BAP1_final.tsv",sep = "\t",header = TRUE,quote = "")
+TESTING_BAP1 = read.table("TESTING_BAP1_final.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_BRCA1 = read.table("TRAINING_BRCA1_final.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_BRCA1 = read.table("VALIDATION_BRCA1_final.tsv",sep = "\t",header = TRUE,quote = "")
+TRAINING_TP53 = read.table("TRAINING_TP53_final.tsv",sep = "\t",header = TRUE,quote = "")
+VALIDATION_TP53 = read.table("VALIDATION_TP53_final.tsv",sep = "\t",header = TRUE,quote = "")
+
+```
+
+
+## We created a function capable of computing values required in the confusion matrix
+```{r}
+Prepare_for_conf_matrix_and_measures = function(DATASET,Prediction,prediction_score){
+  
+  ### IT Here computes True negatives/positives, false negatives/positives
+  ### True negatives/positives rates
+  ### False negative/positives rates
+  ### Positive/negatives predicted value
+  ### Accuracy
+
+  
+  # Positive events are deleterious variants, negative events benign variants
+  
+  Actual = DATASET$functional_classification
+  actual_for_roc = Actual 
+  actual_for_roc[actual_for_roc == "DELETERIOUS"] = 1
+  actual_for_roc[actual_for_roc != 1] = 0
+  
+  Variant = DATASET$VARIANT
+  
+  
+  DATA = data.frame("Actual" = Actual,"Prediction" = Prediction, "Variant" = Variant)
+  
+  Positive = DATA[DATA$Prediction == "DELETERIOUS",]
+  Negative = DATA[DATA$Prediction == "BENIGN",]
+  
+  True_Positive = Positive[Positive$Actual == "DELETERIOUS",]
+  True_Negative = Negative[Negative$Actual == "BENIGN",]
+  False_Positive = Positive[Positive$Actual == "BENIGN",]
+  False_Negative = Negative[Negative$Actual == "DELETERIOUS",]
+  
+  TP = length(True_Positive$Variant)
+  TN = length(True_Negative$Variant)
+  FP = length(False_Positive$Variant)
+  FN = length(False_Negative$Variant)
+  
+  Accuracy = (TP + TN)/(TP+FP+FN+TN)
+  TPR = TP/(TP + FN)
+  TNR = TN/(FP + TN)
+  
+  Neg_pred_value = TN/(FN + TN)
+  pos_pred_value = TP/(FP + TP)
+  
+  result_df = data.frame("DELETERIOUS label" = c("TP","FP","PPV"), "DELETERIOUS" = c(TP,FP,pos_pred_value),
+                         "BENIGN label" = c("FN","TN","NPV"),"BENIGN" = c(FN,TN,Neg_pred_value),
+                         "Rate label" = c("TPR","TNR","Accuracy"),"Rate" = c(TPR,TNR,Accuracy))
+  
+  return(result_df)
+}
+
+```
+
+
+## We now apply this function to compute their associated confusion matrix:
+
+#On BAP1 validation set
+ProFeaTrOL
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BAP1,VALIDATION_BAP1$ProFeat,VALIDATION_BAP1$ProFeat_proba)
+```
+
+ProFeaTrOL+
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BAP1,VALIDATION_BAP1$ProFeat_plus,VALIDATION_BAP1$ProFeat_plus_proba)
+```
+
+SIFT
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BAP1,VALIDATION_BAP1$SIFT,VALIDATION_BAP1$SIFT_proba)
+```
+
+PP2
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BAP1,VALIDATION_BAP1$PP2,VALIDATION_BAP1$PP2_proba)
+```
+
+
+
+
+
+####### On BAP1 TEST dataset ########
+
+# First with all variants in ClinVar (non VUS)
+ProFeaTrOL
+```{r}
+Prepare_for_conf_matrix_and_measures(TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$ProFeat,TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$ProFeat_proba)
+```
+
+ProFeaTrOL+
+```{r}
+Prepare_for_conf_matrix_and_measures(TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$ProFeat_plus,TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$ProFeat_plus_proba)
+```
+
+SIFT
+```{r}
+Prepare_for_conf_matrix_and_measures(TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$SIFT,TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$SIFT_proba)
+```
+
+PP2
+```{r}
+Prepare_for_conf_matrix_and_measures(TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$PP2,TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$PP2_proba)
+```
+
+# Second with all variants in ClinVar (non VUS) not in training set
+
+```{r}
+CLINVAR_NOT_TRAINING = TESTING_BAP1[!(TESTING_BAP1$VARIANT %in% TRAINING_BAP1$VARIANT),]
+CLINVAR_NOT_TRAINING = CLINVAR_NOT_TRAINING[!(CLINVAR_NOT_TRAINING$functional_classification == "Unknown"),] ### We won't look at the VUS
+```
+
+ProFeaTrOL
+```{r}
+Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING,CLINVAR_NOT_TRAINING$ProFeat,CLINVAR_NOT_TRAINING$ProFeat_proba)
+```
+
+ProFeaTrOL+
+```{r}
+Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING,CLINVAR_NOT_TRAINING$ProFeat_plus,CLINVAR_NOT_TRAINING$ProFeat_plus_proba)
+```
+
+SIFT
+```{r}
+Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING,CLINVAR_NOT_TRAINING$SIFT,CLINVAR_NOT_TRAINING$SIFT_proba)
+```
+
+PP2
+```{r}
+Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING,CLINVAR_NOT_TRAINING$PP2,CLINVAR_NOT_TRAINING$PP2_proba)
+```
+
+# Finally with all variants in ClinVar (non VUS) not in training or validation set
+
+```{r}
+CLINVAR_NOT_TRAINING_VALIDATION = CLINVAR_NOT_TRAINING[!(CLINVAR_NOT_TRAINING$VARIANT %in% VALIDATION_BAP1$VARIANT),]
+```
+
+
+ProFeaTrOL
+```{r}
+Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING_VALIDATION,CLINVAR_NOT_TRAINING_VALIDATION$ProFeat,CLINVAR_NOT_TRAINING_VALIDATION$ProFeat_proba)
+```
+
+ProFeaTrOL+
+```{r}
+Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING_VALIDATION,CLINVAR_NOT_TRAINING_VALIDATION$ProFeat_plus,CLINVAR_NOT_TRAINING_VALIDATION$ProFeat_plus_proba)
+```
+
+SIFT
+```{r}
+Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING_VALIDATION,CLINVAR_NOT_TRAINING_VALIDATION$SIFT,CLINVAR_NOT_TRAINING_VALIDATION$SIFT_proba)
+```
+
+PP2
+```{r}
+Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING_VALIDATION,CLINVAR_NOT_TRAINING_VALIDATION$PP2,CLINVAR_NOT_TRAINING_VALIDATION$PP2_proba)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#On BRCA1 (validation set)
+ProFeaTrAll
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$ProFeat_expanded,VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$ProFeat_expanded_proba)
+```
+
+ProFeaTrAll trained on Brca1
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$ProFeat_retrained,VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$ProFeat_retrained_proba)
+```
+
+ProFeaTrAll+
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$ProFeat_plus_expanded,VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$ProFeat_plus_expanded_proba)
+```
+
+ProFeaTrAll+ trained on BRCA1
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$ProFeat_retrained_plus,VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$ProFeat_retrained_plus_proba)
+```
+
+SIFT
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$SIFT,VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$SIFT_proba)
+```
+
+PP2
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$PP2,VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$PP2_proba)
+```
+
+
+#On TP53 (validation set)
+
+ProFeaTrAll
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$ProFeat_expanded,VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$ProFeat_expanded_proba)
+```
+
+ProFeaTrAll trained on TP53
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$ProFeat_retrained,VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$ProFeat_retrained_proba)
+```
+
+ProFeaTrAll+
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$ProFeat_plus_expanded,VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$ProFeat_plus_expanded_proba)
+```
+
+ProFeaTrAll+ trained on TP53
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$ProFeat_retrained_plus,VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$ProFeat_retrained_plus_proba)
+```
+
+SIFT
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$SIFT,VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$SIFT_proba)
+```
+
+PP2
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$PP2,VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$PP2_proba)
+```
+
+
+
+
+
+
+
+
+
