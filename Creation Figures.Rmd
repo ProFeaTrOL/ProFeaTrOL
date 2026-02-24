@@ -807,7 +807,7 @@ Create_barplot_modeL_retrain_VUS(VALIDATION_TP53[VALIDATION_TP53$functional_clas
 
 
 
-#We also creates a roc curve and barplot on ClinVar test dataset between ProFeaTrOL and ProFeaTrOL-Ex 
+#We also creates a roc curve and barplot on ClinVar test dataset between ProFeaTrOL-Ex and ProFeaTrOL-Ex +
 
 
 First, we do a ROC
@@ -820,9 +820,21 @@ Then we do a barplot
 Create_barplot_modeL_ProFeaTrOL_vs_ProFeaTrOLEx(TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],20)
 ```
 
+#  #  #  # As before, we also compare training, validation, test which exclude train and validation
 
+## Training
+```{r}
+create_roc_ProFeaTrOL_vs_ProFeaTrOLEx(TRAINING_BAP1)
+```
 
+## Validation
+```{r}
+create_roc_ProFeaTrOL_vs_ProFeaTrOLEx(VALIDATION_BAP1)
+```
 
-
+## Testing excluding training
+```{r}
+create_roc_ProFeaTrOL_vs_ProFeaTrOLEx(CLINVAR_NOT_TRAINING)
+```
 
 
