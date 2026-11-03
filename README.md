@@ -39,6 +39,7 @@ The script ***Prepare and shape SIFT and PolyPhen2 outputs*** was used to shape 
 
 The script ***Prepare_data_am_eve*** is used to add AlphaMissense and EVE's predictions to the different tables containing variants.
 
+The script ***Compare ML methods*** is used to compare different machine learning methods on the Waters et al dataset (all models are trained on the training set and applied to the validation set).
 
 The script ***Prepare datasets tables for the model*** is used to shape the different datasets (ClinVar and Waters et al.) to extract the variants use to train and test the model.
 
