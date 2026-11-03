@@ -5,7 +5,7 @@ date: "2026-01-09"
 ---
 
 In this document, we simply generate and calculate values required for the confusion matrix, for BAP1, BRCA1, TP53 missense SNVs reported as benign in 2015 and benign/deleterious in 2025
-
+NO COMPARISON WITH AM OR EVE
 
 We first load the data
 ```{r}
@@ -44,6 +44,9 @@ Prepare_for_conf_matrix_and_measures = function(DATASET,Prediction){
   
   DATA = data.frame("Actual" = Actual,"Prediction" = Prediction, "Variant" = Variant)
   
+  TOTAL_LENGTH = length(DATA$Prediction)
+  LENGTH_UNKNOWN_NA = length(DATA$Prediction[DATA$Prediction == "Unknown"])
+  
   Positive = DATA[DATA$Prediction == "DELETERIOUS",]
   Negative = DATA[DATA$Prediction == "BENIGN",]
   
@@ -64,9 +67,12 @@ Prepare_for_conf_matrix_and_measures = function(DATASET,Prediction){
   Neg_pred_value = TN/(FN + TN)
   pos_pred_value = TP/(FP + TP)
   
+  CHI2_TEST = chisq.test(matrix(c(TP, FP, FN, TN), ncol = 2))
+  
   result_df = data.frame("DELETERIOUS label" = c("TP","FP","PPV"), "DELETERIOUS" = c(TP,FP,pos_pred_value),
                          "BENIGN label" = c("FN","TN","NPV"),"BENIGN" = c(FN,TN,Neg_pred_value),
-                         "Rate label" = c("TPR","TNR","Accuracy"),"Rate" = c(TPR,TNR,Accuracy))
+                         "Rate label" = c("TPR","TNR","Accuracy"),"Rate" = c(TPR,TNR,Accuracy),
+                         "Chisq label" = c("X_squared","pval","Coverage in %"),"Chisq" = c(CHI2_TEST$statistic,CHI2_TEST$p.value,(1-LENGTH_UNKNOWN_NA/TOTAL_LENGTH)*100))
   
   return(result_df)
 }
@@ -143,6 +149,17 @@ PolyPhen-2
 Prepare_for_conf_matrix_and_measures(BRCA1,BRCA1$PP2)
 ```
 
+AlphaMissense
+```{r}
+Prepare_for_conf_matrix_and_measures(BRCA1,BRCA1$AM)
+```
+
+EVE
+```{r}
+Prepare_for_conf_matrix_and_measures(BRCA1,BRCA1$EVE)
+```
+
+
 
 
 #On TP53
@@ -176,3 +193,17 @@ PolyPhen-2
 ```{r}
 Prepare_for_conf_matrix_and_measures(TP53,TP53$PP2)
 ```
+
+AlphaMissense
+```{r}
+Prepare_for_conf_matrix_and_measures(TP53,TP53$AM)
+```
+
+
+EVE
+```{r}
+Prepare_for_conf_matrix_and_measures(TP53,TP53$EVE)
+```
+
+
+

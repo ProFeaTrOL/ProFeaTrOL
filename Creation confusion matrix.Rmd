@@ -9,7 +9,7 @@ date: "2025-09-30"
 We first load the required Directory 
 
 ```{r}
-INPUT_DIRECTORY = "PATH/TO/PROFEATROL/Predictions_with_adapted_thresholds"
+INPUT_DIRECTORY = "PATH/TO/PROFEATROL/DATA_WITH_AM_EVE"
 ```
 
 
@@ -43,15 +43,23 @@ Prepare_for_conf_matrix_and_measures = function(DATASET,Prediction,prediction_sc
   
   # Positive events are deleterious variants, negative events benign variants
   
+  
   Actual = DATASET$functional_classification
-  actual_for_roc = Actual 
-  actual_for_roc[actual_for_roc == "DELETERIOUS"] = 1
-  actual_for_roc[actual_for_roc != 1] = 0
   
   Variant = DATASET$VARIANT
-  
-  
+
   DATA = data.frame("Actual" = Actual,"Prediction" = Prediction, "Variant" = Variant)
+  
+  TOTAL_LENGTH = length(DATA$Prediction)
+  LENGTH_UNKNOWN_NA = length(DATA$Prediction[DATA$Prediction == "Unknown"])
+  #DATA = DATA[!(DATA$Prediction == "Unknown"),]
+  #DATA = DATA[!is.na(DATA$Prediction),]
+  
+  #actual_for_roc = Actual 
+  #actual_for_roc[actual_for_roc == "DELETERIOUS"] = 1
+  #actual_for_roc[actual_for_roc != 1] = 0
+  
+
   
   Positive = DATA[DATA$Prediction == "DELETERIOUS",]
   Negative = DATA[DATA$Prediction == "BENIGN",]
@@ -73,9 +81,11 @@ Prepare_for_conf_matrix_and_measures = function(DATASET,Prediction,prediction_sc
   Neg_pred_value = TN/(FN + TN)
   pos_pred_value = TP/(FP + TP)
   
+  CHI2_TEST = chisq.test(matrix(c(TP, FP, FN, TN), ncol = 2))
   result_df = data.frame("DELETERIOUS label" = c("TP","FP","PPV"), "DELETERIOUS" = c(TP,FP,pos_pred_value),
                          "BENIGN label" = c("FN","TN","NPV"),"BENIGN" = c(FN,TN,Neg_pred_value),
-                         "Rate label" = c("TPR","TNR","Accuracy"),"Rate" = c(TPR,TNR,Accuracy))
+                         "Rate label" = c("TPR","TNR","Accuracy"),"Rate" = c(TPR,TNR,Accuracy),
+                         "Chisq label" = c("X_squared","pval","Coverage in %"),"Chisq" = c(CHI2_TEST$statistic,CHI2_TEST$p.value,(1-LENGTH_UNKNOWN_NA/TOTAL_LENGTH)*100))
   
   return(result_df)
 }
@@ -106,6 +116,15 @@ PP2
 Prepare_for_conf_matrix_and_measures(VALIDATION_BAP1,VALIDATION_BAP1$PP2,VALIDATION_BAP1$PP2_proba)
 ```
 
+AlphaMissense
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BAP1,VALIDATION_BAP1$AM,VALIDATION_BAP1$AM_proba)
+```
+
+EVE
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BAP1,VALIDATION_BAP1$EVE,VALIDATION_BAP1$EVE_proba)
+```
 
 
 
@@ -133,6 +152,15 @@ PP2
 Prepare_for_conf_matrix_and_measures(TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$PP2,TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$PP2_proba)
 ```
 
+AlphaMissense
+```{r}
+Prepare_for_conf_matrix_and_measures(TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$AM,TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$AM_proba)
+```
+
+EVE
+```{r}
+Prepare_for_conf_matrix_and_measures(TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$EVE,TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),]$EVE_proba)
+```
 # Second with all variants in ClinVar (non VUS) not in training set
 
 ```{r}
@@ -158,6 +186,16 @@ Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING,CLINVAR_NOT_TRAINING$S
 PP2
 ```{r}
 Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING,CLINVAR_NOT_TRAINING$PP2,CLINVAR_NOT_TRAINING$PP2_proba)
+```
+
+AlphaMissense
+```{r}
+Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING,CLINVAR_NOT_TRAINING$AM,CLINVAR_NOT_TRAINING$AM_proba)
+```
+
+EVE
+```{r}
+Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING,CLINVAR_NOT_TRAINING$EVE,CLINVAR_NOT_TRAINING$EVE_proba)
 ```
 
 # Finally with all variants in ClinVar (non VUS) not in training or validation set
@@ -187,6 +225,15 @@ PP2
 Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING_VALIDATION,CLINVAR_NOT_TRAINING_VALIDATION$PP2,CLINVAR_NOT_TRAINING_VALIDATION$PP2_proba)
 ```
 
+AlphaMissense
+```{r}
+Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING_VALIDATION,CLINVAR_NOT_TRAINING_VALIDATION$AM,CLINVAR_NOT_TRAINING_VALIDATION$AM_proba)
+```
+
+EVE
+```{r}
+Prepare_for_conf_matrix_and_measures(CLINVAR_NOT_TRAINING_VALIDATION,CLINVAR_NOT_TRAINING_VALIDATION$EVE,CLINVAR_NOT_TRAINING_VALIDATION$EVE_proba)
+```
 
 
 
@@ -247,6 +294,16 @@ PP2
 Prepare_for_conf_matrix_and_measures(VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$PP2,VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$PP2_proba)
 ```
 
+AlphaMissense
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$AM,VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$AM_proba)
+```
+
+EVE
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$EVE,VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),]$EVE_proba)
+```
+
 
 #On TP53 (validation set)
 
@@ -280,6 +337,15 @@ PP2
 Prepare_for_conf_matrix_and_measures(VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$PP2,VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$PP2_proba)
 ```
 
+AlphaMissense
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$AM,VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$AM_proba)
+```
+
+EVE
+```{r}
+Prepare_for_conf_matrix_and_measures(VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$EVE,VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),]$EVE_proba)
+```
 
 
 

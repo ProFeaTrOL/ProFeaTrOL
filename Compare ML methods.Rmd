@@ -1,0 +1,325 @@
+---
+title: "Compare ML methods"
+output: html_document
+date: "2026-09-10"
+---
+
+# In this document, we are comparing 6 machine learning methods and how well they perform to generate predictions of variants effects for BAP1
+
+## We are comparing SVM, random forest, naive Bayes, classification tree, Boosting and neural network.
+
+The model kept for ProFeaTrOL was the Boosting model.
+
+### Data preparation
+
+We first set a seed and load the folder where training and validation sets are located
+
+```{r seed = 20250813}
+PATH_TO_PROFEATROL = "PATH/TO/PROFEATROL/Data_for_model"
+set.seed(20250813)
+
+```
+
+We then load all required libraries
+
+```{r seed = 20250813}
+#remotes::install_version("xgboost",version = "1.7.11.1")
+
+library(xgboost)
+library(caret)
+library(e1071)
+library(rpart)
+library(randomForest)
+library(tidyverse)
+library(neuralnet)
+library(pROC)
+library(ggplot2)
+
+```
+
+All files needed are loaded
+
+```{r seed = 20250813}
+
+setwd(PATH_TO_PROFEATROL)
+BAP1_TRAINING_SPECIFIC = read.table("BAP1_TRAINING_SPECIFIC.tsv",sep = "\t",header = TRUE,quote = "")
+BAP1_VALIDATION_SPECIFIC = read.table("BAP1_VALIDATION_SPECIFIC.tsv",sep = "\t",header = TRUE,quote = "")
+
+```
+
+Training and Validation set are shaped so ProFeaTrOL can be used on them
+
+```{r seed = 20250813}
+
+LABEL_TRAIN = BAP1_TRAINING_SPECIFIC[c("VARIANT","Position")]
+LABEL_VALIDATION = BAP1_VALIDATION_SPECIFIC[c("VARIANT","Position")]
+validation = BAP1_VALIDATION_SPECIFIC[!(names(BAP1_VALIDATION_SPECIFIC) %in% c("VARIANT","Position"))]
+train = BAP1_TRAINING_SPECIFIC[!(names(BAP1_TRAINING_SPECIFIC) %in% c("VARIANT","Position","protein_position"))]
+train$functional_classification = factor(train$functional_classification,levels = c("DELETERIOUS","BENIGN"))
+train$functional_classification = as.factor(train$functional_classification)
+validation$functional_classification = as.factor(validation$functional_classification)
+
+
+```
+
+### Model generation
+
+We use the following function to apply boosting algorithm
+
+```{r seed = 20250813}
+
+create_model_boost = function(data){
+  
+  ### HYPERPARAMETER GRID CREATION: CREATES A MATRIX WITH DIFFERENT VARIABLES COMBINATIONS  
+  tunegrid <- expand.grid(
+    nrounds = seq(1,100,by=20),       # Number of boosting iterations (1, 21, 41, 61, 81, 100)
+    max_depth = c(1,5,10),            # Maximum depth of a tree (controls model complexity)
+    eta = seq(0.01,0.5,length.out = 5), # Learning rate (0.01, 0.1325, 0.255, 0.3775, 0.5)
+    gamma = 1,                        # Minimum loss reduction required to make a split
+    colsample_bytree = 1,             # Fraction of features used per tree (1 = all features)
+    min_child_weight = 1,             # Minimum sum of instance weights in a leaf (controls overfitting)
+    subsample = 1                     # Fraction of rows sampled per tree (1 = use all data)
+  )
+  
+  ### CROSS VALIDATION: VALIDATION OF THE MODEL
+  trcontrol <- trainControl(
+    method = "repeatedcv",    # Use repeated k-fold cross-validation
+    number = 5,               # 5 folds
+    repeats = 5,              # Repeat the process 5 times
+    search = "random",        # Randomly sample combinations of hyperparameters
+    savePredictions = T       # Store predictions from resampling (useful for ensembling or diagnostics)
+  )
+  
+  ### TRAINING OF THE ACTUAL MODEL
+  
+  xgb_train = train(
+    functional_classification ~ ., # Formula: predict "functional_classification" using all other variables
+    data = data,                   # Training dataset
+    trControl = trcontrol,         # Cross-validation settings
+    tuneGrid = tunegrid,           # Hyperparameter options
+    method = "xgbTree"             # Use XGBoost with decision trees
+  )
+  
+  return(xgb_train)}
+
+```
+
+A model is generated for all method (tree, boosting, svm, rf and nb)
+
+```{r seed = 20250813}
+
+Boost = create_model_boost(train)
+
+model.svm <- svm(functional_classification ~ ., data = train,kernel = "radial", cost = c(0.1,1,10), gamma = c(0.01, 0.1, 0.5, 1), probability = TRUE)
+
+model.tree <- rpart(functional_classification ~ ., data = train, method = "class")
+
+rf_model <- randomForest(functional_classification ~ ., data = train, ntree = 500, mtry = 2, importance = TRUE, probability = TRUE)
+
+nb_model <- naiveBayes(functional_classification ~ ., data = train, probability = TRUE)
+
+```
+
+As it is in our case harder to apply the neural network model (data needs to be shaped differently), we use the following code to shape training and validation to create a neural network model based on neuralnet package.
+
+```{r seed = 20250813}
+
+###### NN model harder to put in place ###
+
+train_data <- model.matrix(~ . - functional_classification, data = train)
+train_data <- as.data.frame(train_data)
+train_data$functional_classification = train$functional_classification
+train_data$functional_classification = as.factor(train_data$functional_classification)
+
+colnames(train_data) <- gsub(" ", "_", colnames(train_data))
+colnames(train_data) <- gsub("\\(", "", colnames(train_data))
+colnames(train_data) <- gsub("\\)", "", colnames(train_data))
+
+formula <- as.formula(
+  paste(
+    "functional_classification",
+    "~",
+    paste(colnames(train_data)[!colnames(train_data) %in% "functional_classification"], collapse = " + ")
+  )
+)
+
+model = neuralnet(formula, data = train_data,
+                  hidden=c(10,3),
+                  linear.output = FALSE,
+                  stepmax = 6e8,
+                  learningrate = 0.001
+)
+
+
+################### SHAPE A "VALIDATION" SET for NN
+new_data = validation
+
+test_data <- model.matrix(~ . - functional_classification, data = new_data)       
+test_data <- as.data.frame(test_data)
+test_data$functional_classification = new_data$functional_classification
+test_data$functional_classification = as.factor(test_data$functional_classification)
+
+
+colnames(test_data) <- gsub(" ", "_", colnames(test_data))
+colnames(test_data) <- gsub("\\(", "", colnames(test_data))
+colnames(test_data) <- gsub("\\)", "", colnames(test_data))
+
+
+missing_cols <- setdiff(names(train_data), names(test_data))
+test_data[missing_cols] <- 0
+
+```
+
+### Add Predictions on training and validation
+
+We now add the predictions of each of the 6 models to the training and validations sets
+
+```{r seed = 20250813}
+
+
+#################################################################################
+###### PREDICTIONS
+
+## Boosting
+Pred_boost_train =  as.data.frame(predict(Boost,train,type = "prob")["DELETERIOUS"])
+names(Pred_boost_train) = c("Boosting")
+Pred_boost_test =  as.data.frame(predict(Boost,validation,type = "prob")["DELETERIOUS"])
+names(Pred_boost_test) = c("Boosting")
+
+## SVM
+pred = predict(model.svm,train, probability = TRUE)
+Pred_svm_train =  as.data.frame(attr(pred, "probabilities"))["DELETERIOUS"]
+names(Pred_svm_train) = c("SVM")
+pred = predict(model.svm,validation, probability = TRUE)
+Pred_svm_test =  as.data.frame(attr(pred, "probabilities"))["DELETERIOUS"]
+names(Pred_svm_test) = c("SVM")
+
+## Classification tree
+Pred_tree_train =  as.data.frame(predict(model.tree,train,type = "prob"))["DELETERIOUS"]
+names(Pred_tree_train) = c("Classification tree")
+Pred_tree_test =  as.data.frame(predict(model.tree,validation,type = "prob"))["DELETERIOUS"]
+names(Pred_tree_test) = c("Classification tree")
+
+## Random Forest
+Pred_rf_train =  as.data.frame(predict(rf_model,train,type = "prob"))["DELETERIOUS"]
+names(Pred_rf_train) = c("Random Forest")
+Pred_rf_test =  as.data.frame(predict(rf_model,validation,type = "prob"))["DELETERIOUS"]
+names(Pred_rf_test) = c("Random Forest")
+
+## Naive Bayes
+Pred_nb_train =  as.data.frame(predict(nb_model,train,type = "raw"))["DELETERIOUS"]
+names(Pred_nb_train) = c("Naive Bayes")
+Pred_nb_test =  as.data.frame(predict(nb_model,validation,type = "raw"))["DELETERIOUS"]
+names(Pred_nb_test) = c("Naive Bayes")
+
+## Neural network
+pred_nn_train <- as.data.frame(predict(model, train_data))["V2"]
+names(pred_nn_train) = c("Neural network")
+pred_nn_test <- as.data.frame(predict(model, test_data))["V2"]
+names(pred_nn_test) = c("Neural network")
+
+## Merge in one dataframe
+Training = cbind(Pred_boost_train,Pred_svm_train,Pred_tree_train,Pred_rf_train,Pred_nb_train,pred_nn_train)
+Training$REFERENCE = train$functional_classification
+testing = cbind(Pred_boost_test,Pred_svm_test,Pred_tree_test,Pred_rf_test,Pred_nb_test,pred_nn_test)
+testing$REFERENCE = validation$functional_classification
+
+```
+
+### Create visuals ROC to compare the methods
+
+We first create a function to generate ROC curves
+
+```{r seed = 20250813}
+
+create_roc_final = function(DATA){
+  
+  ## We initiate the rocs
+  roc_boost <- roc(DATA$REFERENCE, DATA$Boosting,levels = c("BENIGN", "DELETERIOUS"))
+  roc_svm <- roc(DATA$REFERENCE, DATA$SVM,levels = c("BENIGN", "DELETERIOUS"))
+  roc_tree <- roc(DATA$REFERENCE, DATA$`Classification tree`,levels = c("BENIGN", "DELETERIOUS"))
+  roc_rf <- roc(DATA$REFERENCE, DATA$`Random Forest`,levels = c("BENIGN", "DELETERIOUS"))
+  roc_nb <- roc(DATA$REFERENCE, DATA$`Naive Bayes`,levels = c("BENIGN", "DELETERIOUS"))
+  roc_nn <- roc(DATA$REFERENCE, DATA$`Neural network`,levels = c("BENIGN", "DELETERIOUS"))
+
+
+  ## A comparison between models is done (is the difference significant ?)
+  
+  print(roc.test(roc_boost,roc_svm,method = "delong",conf.level=0.95))
+  print(roc.test(roc_boost,roc_tree,method = "delong",conf.level=0.95))
+  print(roc.test(roc_boost,roc_rf,method = "delong",conf.level=0.95))
+  print(roc.test(roc_boost,roc_nb,method = "delong",conf.level=0.95))
+  print(roc.test(roc_boost,roc_nn,method = "delong",conf.level=0.95))
+  
+  print(roc.test(roc_svm,roc_tree,method = "delong",conf.level=0.95))
+  print(roc.test(roc_svm,roc_rf,method = "delong",conf.level=0.95))
+  print(roc.test(roc_svm,roc_nb,method = "delong",conf.level=0.95))
+  print(roc.test(roc_svm,roc_nn,method = "delong",conf.level=0.95))
+  
+  print(roc.test(roc_tree,roc_rf,method = "delong",conf.level=0.95))
+  print(roc.test(roc_tree,roc_nb,method = "delong",conf.level=0.95))
+  print(roc.test(roc_tree,roc_nn,method = "delong",conf.level=0.95))
+  
+  print(roc.test(roc_rf,roc_nb,method = "delong",conf.level=0.95))
+  print(roc.test(roc_rf,roc_nn,method = "delong",conf.level=0.95))
+  
+  print(roc.test(roc_nb,roc_nn,method = "delong",conf.level=0.95))
+
+  ## Here, confidence intervals are computed
+  
+  ci_boost <- ci.auc(roc_boost)
+  ci_svm <- ci.auc(roc_svm)
+  ci_tree <- ci.auc(roc_tree)
+  ci_rf <- ci.auc(roc_rf)
+  ci_nb <- ci.auc(roc_nb)
+  ci_nn <- ci.auc(roc_nn)
+  
+  # Compute AUC values
+  
+  auc_boost <- round(auc(roc_boost), 4)
+  auc_svm <- round(auc(roc_svm), 4)
+  auc_tree <- round(auc(roc_tree), 4)
+  auc_rf <- round(auc(roc_rf), 4)
+  auc_nb <- round(auc(roc_nb), 4)
+  auc_nn <- round(auc(roc_nn), 4)
+
+  
+  
+  ################################################################################
+  #################### FIRST ROC MERGED TEST #####################################
+  
+  # Combine ROC curves
+  roc_list <- list("Boosting" =roc_boost,"SVM" =roc_svm,"Classification tree" = roc_tree,"Random Forest" = roc_rf,  "Naive Bayes" = roc_nb,"Neural network" = roc_nn )
+  
+  # Plot using ggroc
+  roc_plot = ggroc(roc_list, aes = c("color"),size = 1) +
+    ggtitle("ROC comparing models") +
+    aes(linetype = name) + 
+    scale_color_manual(values = c( "Boosting"= "#440154FF","SVM"= "#414487FF","Classification tree" = "#2A788EFF", "Random Forest" = "#22A884FF","Naive Bayes" = "#7AD151FF","Neural network" = "#FDE725FF")) +
+    scale_linetype_manual(values = c("Boosting"= "solid","SVM"= "dashed","Classification tree" = "dashed", "Random Forest" = "dashed","Naive Bayes" = "dashed","Neural network" = "dashed")) +
+    theme_minimal() +
+    
+    annotate("text", x = 0.4, y = 0.0, label = paste0("Neural network, AUC = ", auc_nn, ", CI: [",round(ci_nn[1], 4)," - ",round(ci_nn[3], 4),"]"), color = "#FDE725FF", size = 5) +
+    annotate("text", x = 0.4, y = 0.05, label = paste0("Naive Bayes, AUC = ", auc_nb, ", CI: [",round(ci_nb[1], 4)," - ",round(ci_nb[3], 4),"]"), color = "#7AD151FF", size = 5) +
+    annotate("text", x = 0.4, y = 0.1, label = paste0("Random Forest, AUC = ", auc_rf, ", CI: [",round(ci_rf[1], 4)," - ",round(ci_rf[3], 4),"]"), color = "#22A884FF", size = 5)+
+    annotate("text", x = 0.4, y = 0.15, label = paste0("Classification tree, AUC = ", auc_tree, ", CI: [",round(ci_tree[1], 4)," - ",round(ci_tree[3], 4),"]"), color = "#2A788EFF", size = 5) +
+    annotate("text", x = 0.4, y = 0.2, label = paste0("SVM, AUC = ", auc_svm, ", CI: [",round(ci_svm[1], 4)," - ",round(ci_svm[3], 4),"]"), color = "#414487FF", size = 5) +
+    annotate("text", x = 0.4, y = 0.25, label = paste0("Boosting, AUC = ", auc_boost, ", CI: [",round(ci_boost[1], 4)," - ",round(ci_boost[3], 4),"]"), color = "#440154FF", size = 5)
+  
+  return(roc_plot)
+  
+}
+
+```
+
+ROC curve on the training set
+
+```{r seed = 20250813}
+create_roc_final(Training)
+```
+
+ROC curve on the validation set
+
+```{r seed = 20250813}
+create_roc_final(testing)
+```

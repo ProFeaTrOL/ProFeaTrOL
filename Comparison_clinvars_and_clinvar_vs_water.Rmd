@@ -18,7 +18,7 @@ library(ggplot2)
 library(ggvenn)
 library("ggpubr")
 
-DATA_CLINVAR_2025 = "PATH/TO/PROFEATROL/Predictions_with_adapted_thresholds"
+DATA_CLINVAR_2025 = "PATH/TO/PROFEATROL/DATA_WITH_AM_EVE"
 DATA_CLINVAR_2015 = "PATH/TO/PROFEATROL/ComParison_with_old_ClinVar"
 OUTPUT_DIRECTORY = "PATH/TO/PROFEATROL/ComParison_with_old_ClinVar"
 ```
@@ -246,8 +246,8 @@ We now create a barplot for BRCA1 Showing the TRUE/FALSE labels.
 
 
 
-ClinVar_BRCA1_analysis = ClinVar_BRCA1_analysis[c("functional_classification","ProFeat_expanded","ProFeat_plus_expanded","ProFeat_retrained","ProFeat_retrained_plus","PP2","SIFT")]
-colnames(ClinVar_BRCA1_analysis) = c("ClinVar_2025","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","ProFeaTrOL_Ex trained","ProFeaTrOL_Ex+ trained","PolyPhen-2","SIFT")
+ClinVar_BRCA1_analysis = ClinVar_BRCA1_analysis[c("functional_classification","ProFeat_expanded","ProFeat_plus_expanded","ProFeat_retrained","ProFeat_retrained_plus","PP2","SIFT","AM","EVE")]
+colnames(ClinVar_BRCA1_analysis) = c("ClinVar_2025","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","ProFeaTrOL_Ex trained","ProFeaTrOL_Ex+ trained","PolyPhen-2","SIFT","AlphaMissense","EVE")
 ClinVar_BRCA1_analysis$ClinVar_2015 = "VUS"
 
 ClinVar_BRCA1_analysis$ProFeaTrOL_Ex[ClinVar_BRCA1_analysis$ProFeaTrOL_Ex == "DELETERIOUS" & ClinVar_BRCA1_analysis$ClinVar_2025 == "BENIGN"] = "False deleterious"
@@ -268,6 +268,12 @@ ClinVar_BRCA1_analysis$SIFT[ClinVar_BRCA1_analysis$SIFT == "BENIGN" & ClinVar_BR
 
 ClinVar_BRCA1_analysis$`PolyPhen-2`[ClinVar_BRCA1_analysis$`PolyPhen-2` == "DELETERIOUS" & ClinVar_BRCA1_analysis$ClinVar_2025 == "BENIGN"] = "False deleterious"
 ClinVar_BRCA1_analysis$`PolyPhen-2`[ClinVar_BRCA1_analysis$`PolyPhen-2` == "BENIGN" & ClinVar_BRCA1_analysis$ClinVar_2025 == "DELETERIOUS"] = "False benign"
+
+ClinVar_BRCA1_analysis$AlphaMissense[ClinVar_BRCA1_analysis$AlphaMissense == "DELETERIOUS" & ClinVar_BRCA1_analysis$ClinVar_2025 == "BENIGN"] = "False deleterious"
+ClinVar_BRCA1_analysis$AlphaMissense[ClinVar_BRCA1_analysis$AlphaMissense == "BENIGN" & ClinVar_BRCA1_analysis$ClinVar_2025 == "DELETERIOUS"] = "False benign"
+
+ClinVar_BRCA1_analysis$EVE[ClinVar_BRCA1_analysis$EVE == "DELETERIOUS" & ClinVar_BRCA1_analysis$ClinVar_2025 == "BENIGN"] = "False deleterious"
+ClinVar_BRCA1_analysis$EVE[ClinVar_BRCA1_analysis$EVE == "BENIGN" & ClinVar_BRCA1_analysis$ClinVar_2025 == "DELETERIOUS"] = "False benign"
   
 ClinVar_BRCA1_analysis_long <- pivot_longer(ClinVar_BRCA1_analysis, cols = everything(), names_to = "variable", values_to = "value")
   
@@ -275,16 +281,16 @@ ClinVar_BRCA1_analysis_long$value[is.na(ClinVar_BRCA1_analysis_long$value)] = "V
 ClinVar_BRCA1_analysis_long$value[ClinVar_BRCA1_analysis_long$value == "BENIGN"] = "Benign"
 ClinVar_BRCA1_analysis_long$value[ClinVar_BRCA1_analysis_long$value == "False deleterious"] = "False pathogenic"
 ClinVar_BRCA1_analysis_long$value[ClinVar_BRCA1_analysis_long$value == "DELETERIOUS"] = "Pathogenic"
-ClinVar_BRCA1_analysis_long$value = factor(ClinVar_BRCA1_analysis_long$value,levels = c("VUS","Benign","False benign","False pathogenic","Pathogenic"))
+ClinVar_BRCA1_analysis_long$value = factor(ClinVar_BRCA1_analysis_long$value,levels = c("VUS","Unknown","Benign","False benign","False pathogenic","Pathogenic"))
   
 NB_DEL = length(ClinVar_BRCA1_analysis$ClinVar_2025[ClinVar_BRCA1_analysis$ClinVar_2025 == "Pathogenic"])
   
-ClinVar_BRCA1_analysis_long$variable <- factor(ClinVar_BRCA1_analysis_long$variable, levels = c("ClinVar_2015","ClinVar_2025","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","ProFeaTrOL_Ex trained","ProFeaTrOL_Ex+ trained","PolyPhen-2","SIFT"))
+ClinVar_BRCA1_analysis_long$variable <- factor(ClinVar_BRCA1_analysis_long$variable, levels = c("ClinVar_2015","ClinVar_2025","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","ProFeaTrOL_Ex trained","ProFeaTrOL_Ex+ trained","PolyPhen-2","SIFT","AlphaMissense","EVE"))
   
 Bar_plot_clinvar_BRCA1 <- ggplot(ClinVar_BRCA1_analysis_long, aes(x = variable, fill = value)) +
     geom_bar(position = "stack") +
     scale_fill_manual(values = c("Pathogenic" = "#fde725","Benign" = "#440154",
-                                 "False pathogenic" = "#5ec962","False benign" = "#21918c","VUS" = "grey")) +  
+                                 "False pathogenic" = "#5ec962","False benign" = "#21918c","VUS" = "grey","Unknown" = "grey")) +  
     labs(x = "Method used", y = "No. missense SNVs", title = "Barplot of the variants detected as benign or deleterious") +
     #geom_hline(yintercept = NB_DEL, linetype = "dotdash", color = "red", linewidth = 1.5)+
     scale_y_continuous(limits = c(0, length(ClinVar_BRCA1_analysis$ClinVar_2025) + 30),breaks = seq(0, length(ClinVar_BRCA1_analysis$ClinVar_2025) + 30, by = 30)) +
@@ -301,8 +307,8 @@ We also create a barplot for TP53
 
 
 
-ClinVar_TP53_analysis = ClinVar_TP53_analysis[c("functional_classification","ProFeat_expanded","ProFeat_plus_expanded","ProFeat_retrained","ProFeat_retrained_plus","PP2","SIFT")]
-colnames(ClinVar_TP53_analysis) = c("ClinVar_2025","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","ProFeaTrOL_Ex trained","ProFeaTrOL_Ex+ trained","PolyPhen-2","SIFT")
+ClinVar_TP53_analysis = ClinVar_TP53_analysis[c("functional_classification","ProFeat_expanded","ProFeat_plus_expanded","ProFeat_retrained","ProFeat_retrained_plus","PP2","SIFT","AM","EVE")]
+colnames(ClinVar_TP53_analysis) = c("ClinVar_2025","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","ProFeaTrOL_Ex trained","ProFeaTrOL_Ex+ trained","PolyPhen-2","SIFT","AlphaMissense","EVE")
 ClinVar_TP53_analysis$ClinVar_2015 = "VUS"
 
 ClinVar_TP53_analysis$ProFeaTrOL_Ex[ClinVar_TP53_analysis$ProFeaTrOL_Ex == "DELETERIOUS" & ClinVar_TP53_analysis$ClinVar_2025 == "BENIGN"] = "False deleterious"
@@ -323,6 +329,12 @@ ClinVar_TP53_analysis$SIFT[ClinVar_TP53_analysis$SIFT == "BENIGN" & ClinVar_TP53
 
 ClinVar_TP53_analysis$`PolyPhen-2`[ClinVar_TP53_analysis$`PolyPhen-2` == "DELETERIOUS" & ClinVar_TP53_analysis$ClinVar_2025 == "BENIGN"] = "False deleterious"
 ClinVar_TP53_analysis$`PolyPhen-2`[ClinVar_TP53_analysis$`PolyPhen-2` == "BENIGN" & ClinVar_TP53_analysis$ClinVar_2025 == "DELETERIOUS"] = "False benign"
+
+ClinVar_TP53_analysis$AlphaMissense[ClinVar_TP53_analysis$AlphaMissense == "DELETERIOUS" & ClinVar_TP53_analysis$ClinVar_2025 == "BENIGN"] = "False deleterious"
+ClinVar_TP53_analysis$AlphaMissense[ClinVar_TP53_analysis$AlphaMissense == "BENIGN" & ClinVar_TP53_analysis$ClinVar_2025 == "DELETERIOUS"] = "False benign"
+
+ClinVar_TP53_analysis$EVE[ClinVar_TP53_analysis$EVE == "DELETERIOUS" & ClinVar_TP53_analysis$ClinVar_2025 == "BENIGN"] = "False deleterious"
+ClinVar_TP53_analysis$EVE[ClinVar_TP53_analysis$EVE == "BENIGN" & ClinVar_TP53_analysis$ClinVar_2025 == "DELETERIOUS"] = "False benign"
   
 ClinVar_TP53_analysis_long <- pivot_longer(ClinVar_TP53_analysis, cols = everything(), names_to = "variable", values_to = "value")
   
@@ -330,16 +342,16 @@ ClinVar_TP53_analysis_long$value[is.na(ClinVar_TP53_analysis_long$value)] = "VUS
 ClinVar_TP53_analysis_long$value[ClinVar_TP53_analysis_long$value == "BENIGN"] = "Benign"
 ClinVar_TP53_analysis_long$value[ClinVar_TP53_analysis_long$value == "False deleterious"] = "False pathogenic"
 ClinVar_TP53_analysis_long$value[ClinVar_TP53_analysis_long$value == "DELETERIOUS"] = "Pathogenic"
-ClinVar_TP53_analysis_long$value = factor(ClinVar_TP53_analysis_long$value,levels = c("VUS","Benign","False benign","False pathogenic","Pathogenic"))
+ClinVar_TP53_analysis_long$value = factor(ClinVar_TP53_analysis_long$value,levels = c("VUS","Unknown","Benign","False benign","False pathogenic","Pathogenic"))
   
 NB_DEL = length(ClinVar_TP53_analysis$ClinVar_2025[ClinVar_TP53_analysis$ClinVar_2025 == "Pathogenic"])
   
-ClinVar_TP53_analysis_long$variable <- factor(ClinVar_TP53_analysis_long$variable, levels = c("ClinVar_2015","ClinVar_2025","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","ProFeaTrOL_Ex trained","ProFeaTrOL_Ex+ trained","PolyPhen-2","SIFT"))
+ClinVar_TP53_analysis_long$variable <- factor(ClinVar_TP53_analysis_long$variable, levels = c("ClinVar_2015","ClinVar_2025","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","ProFeaTrOL_Ex trained","ProFeaTrOL_Ex+ trained","PolyPhen-2","SIFT","AlphaMissense","EVE"))
   
 Bar_plot_clinvar_TP53 <- ggplot(ClinVar_TP53_analysis_long, aes(x = variable, fill = value)) +
     geom_bar(position = "stack") +
     scale_fill_manual(values = c("Pathogenic" = "#fde725","Benign" = "#440154",
-                                 "False pathogenic" = "#5ec962","False benign" = "#21918c","VUS" = "grey")) +  
+                                 "False pathogenic" = "#5ec962","False benign" = "#21918c","VUS" = "grey","Unknown" = "grey")) +  
     labs(x = "Method used", y = "No. missense SNVs", title = "Barplot of the variants detected as benign or deleterious") +
     #geom_hline(yintercept = NB_DEL, linetype = "dotdash", color = "red", linewidth = 1.5)+
     scale_y_continuous(limits = c(0, length(ClinVar_TP53_analysis$ClinVar_2025) + 5),breaks = seq(0, length(ClinVar_TP53_analysis$ClinVar_2025) + 5, by = 5)) +
@@ -356,12 +368,12 @@ As BAP1 only contains 6 variants which were VUS/conflicting in 2015 and are dele
 
 ```{r}
 
-ClinVar_Bap1_analysis = ClinVar_Bap1_analysis[c("VARIANT","Clinvar 2015","Clinvar 2025","ProFeat","ProFeat_plus","ProFeat_expanded","ProFeat_plus_expanded","PP2","SIFT")]
-names(ClinVar_Bap1_analysis) = c("VARIANT","Clinvar 2015","Clinvar 2025","ProFeaTrOL","ProFeaTrOL+","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","PolyPhen-2","SIFT")
+ClinVar_Bap1_analysis = ClinVar_Bap1_analysis[c("VARIANT","Clinvar 2015","Clinvar 2025","ProFeat","ProFeat_plus","ProFeat_expanded","ProFeat_plus_expanded","PP2","SIFT","AM","EVE")]
+names(ClinVar_Bap1_analysis) = c("VARIANT","Clinvar 2015","Clinvar 2025","ProFeaTrOL","ProFeaTrOL+","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","PolyPhen-2","SIFT","AlphaMissense","EVE")
 
-Long_ClinVar_Bap1_analysis = pivot_longer(ClinVar_Bap1_analysis,cols = c("Clinvar 2015","Clinvar 2025","ProFeaTrOL","ProFeaTrOL+","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","PolyPhen-2","SIFT"),
+Long_ClinVar_Bap1_analysis = pivot_longer(ClinVar_Bap1_analysis,cols = c("Clinvar 2015","Clinvar 2025","ProFeaTrOL","ProFeaTrOL+","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","PolyPhen-2","SIFT","AlphaMissense","EVE"),
                                           names_to = "Method",values_to = "Missense SNVs prediction")
-Long_ClinVar_Bap1_analysis$Method = factor(Long_ClinVar_Bap1_analysis$Method,levels =c("Clinvar 2015","Clinvar 2025","ProFeaTrOL","ProFeaTrOL+","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","PolyPhen-2","SIFT"))
+Long_ClinVar_Bap1_analysis$Method = factor(Long_ClinVar_Bap1_analysis$Method,levels =c("Clinvar 2015","Clinvar 2025","ProFeaTrOL","ProFeaTrOL+","ProFeaTrOL_Ex","ProFeaTrOL_Ex+","PolyPhen-2","SIFT", "AlphaMissense","EVE"))
 
 
 Long_ClinVar_Bap1_analysis$`Missense SNVs prediction`[Long_ClinVar_Bap1_analysis$`Missense SNVs prediction` == "BENIGN"] =  "Benign"
@@ -373,6 +385,7 @@ BAP1_HEATMAP <- ggplot() +
   scale_fill_manual(
     values = c(
       "VUS"    = "grey",
+      "Unknown"    = "grey",
       "Pathogenic" = "#fde725",
       "Benign"   = "#440154"
     ))+

@@ -31,7 +31,7 @@ library(viridisLite)## To have colorblind proof palette
 
 Import directory
 ```{r}
-PREDICTION_THRESHOLD_DIRECTORY = "PATH/TO/PROFEATROL/Predictions_with_adapted_thresholds"
+PREDICTION_THRESHOLD_DIRECTORY = "PATH/TO/PROFEATROL/DATA_WITH_AM_EVE"
 ```
 
 Import predictions datasets:
@@ -195,6 +195,11 @@ create_figure_heatmap(DATA = VALIDATION_BAP1,CUTOFF_USED = 0.5,END_POS = 729,
                       SCORE_COL_NAME = "PP2",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
 create_figure_heatmap(DATA = VALIDATION_BAP1,CUTOFF_USED = 0.05,END_POS = 729,
                       SCORE_COL_NAME = "SIFT",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_BAP1,CUTOFF_USED = 0.5,END_POS = 729,
+                      SCORE_COL_NAME = "AM",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+create_figure_heatmap(DATA = VALIDATION_BAP1,CUTOFF_USED = 0.05,END_POS = 729,
+                      SCORE_COL_NAME = "EVE",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
 ```
 
 
@@ -220,6 +225,11 @@ create_figure_heatmap(DATA = TESTING_BAP1[!(TESTING_BAP1$functional_classificati
                       SCORE_COL_NAME = "PP2",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
 create_figure_heatmap(DATA = TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],CUTOFF_USED = 0.05,END_POS = 729,
                       SCORE_COL_NAME = "SIFT",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],CUTOFF_USED = 0.5,END_POS = 729,
+                      SCORE_COL_NAME = "AM",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+create_figure_heatmap(DATA = TESTING_BAP1[!(TESTING_BAP1$functional_classification == "Unknown"),],CUTOFF_USED = 0.05,END_POS = 729,
+                      SCORE_COL_NAME = "EVE",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
 ```
 
 # On all variants not VUS not in training
@@ -244,6 +254,11 @@ create_figure_heatmap(DATA = CLINVAR_NOT_TRAINING,CUTOFF_USED = 0.5,END_POS = 72
                       SCORE_COL_NAME = "PP2",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
 create_figure_heatmap(DATA = CLINVAR_NOT_TRAINING,CUTOFF_USED = 0.05,END_POS = 729,
                       SCORE_COL_NAME = "SIFT",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = CLINVAR_NOT_TRAINING,CUTOFF_USED = 0.5,END_POS = 729,
+                      SCORE_COL_NAME = "AM",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+create_figure_heatmap(DATA = CLINVAR_NOT_TRAINING,CUTOFF_USED = 0.05,END_POS = 729,
+                      SCORE_COL_NAME = "EVE",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
 ```
 
 # On all variants not VUS not in training or validation
@@ -265,6 +280,11 @@ create_figure_heatmap(DATA = CLINVAR_NOT_TRAINING_VALIDATION,CUTOFF_USED = 0.5,E
                       SCORE_COL_NAME = "PP2",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
 create_figure_heatmap(DATA = CLINVAR_NOT_TRAINING_VALIDATION,CUTOFF_USED = 0.05,END_POS = 729,
                       SCORE_COL_NAME = "SIFT",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = CLINVAR_NOT_TRAINING_VALIDATION,CUTOFF_USED = 0.5,END_POS = 729,
+                      SCORE_COL_NAME = "AM",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+create_figure_heatmap(DATA = CLINVAR_NOT_TRAINING_VALIDATION,CUTOFF_USED = 0.05,END_POS = 729,
+                      SCORE_COL_NAME = "EVE",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BAP1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
 ```
 
 
@@ -305,6 +325,11 @@ create_figure_heatmap(DATA = VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_clas
 
 create_figure_heatmap(DATA = VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],CUTOFF_USED = Thresholds$BRCA1[2],END_POS = 1863,       ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
                       SCORE_COL_NAME = "ProFeat_retrained_plus",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BRCA1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],CUTOFF_USED = 0.5,END_POS = 1863,
+                      SCORE_COL_NAME = "AM",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BRCA1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+create_figure_heatmap(DATA = VALIDATION_BRCA1[!(VALIDATION_BRCA1$functional_classification == "Unknown"),],CUTOFF_USED = 0.05,END_POS = 1863,
+                      SCORE_COL_NAME = "EVE",NUM_POS_PER_JUMP = 200,COLUMN_LABEL_2 = strsplit(BRCA1, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
 ```
 
 
@@ -333,6 +358,11 @@ create_figure_heatmap(DATA = VALIDATION_TP53[!(VALIDATION_TP53$functional_classi
                       SCORE_COL_NAME = "ProFeat_retrained",NUM_POS_PER_JUMP = 100,COLUMN_LABEL_2 = strsplit(TP53, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
 create_figure_heatmap(DATA = VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],CUTOFF_USED = Thresholds$P53[2],END_POS = 393,     ### WE PUT THE EXACT THRESHOLD TO SEPARATE COLORS
                       SCORE_COL_NAME = "ProFeat_retrained_plus",NUM_POS_PER_JUMP = 100,COLUMN_LABEL_2 = strsplit(TP53, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+
+create_figure_heatmap(DATA = VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],CUTOFF_USED = 0.5,END_POS = 393,
+                      SCORE_COL_NAME = "AM",NUM_POS_PER_JUMP = 100,COLUMN_LABEL_2 = strsplit(TP53, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
+create_figure_heatmap(DATA = VALIDATION_TP53[!(VALIDATION_TP53$functional_classification == "Unknown"),],CUTOFF_USED = 0.05,END_POS = 393,
+                      SCORE_COL_NAME = "EVE",NUM_POS_PER_JUMP = 100,COLUMN_LABEL_2 = strsplit(TP53, split = "")[[1]],NO_PLOT_REF_AA = FALSE)
 ```
 
 
