@@ -26,7 +26,7 @@ The folder ***Predictions*** contains aggregated raw predictions (different ProF
 
 The folder ***Predictions_with_adapted_thresholds*** contains predictions of the ProFeaTrOL models after adapting thresholds.
 
-
+The folder ***DATA_WITH_AM_EVE*** contains predictions for BAP1, BRCA1 and TP53 from AlphaMissense and EVE as well as the tables containing variants from Waters et al and ClinVar including these predictions.
 
 
 _____________________________________________________________________________________________________________
@@ -36,6 +36,8 @@ ________________________________________________________________________________
 The script ***Create Polyphen2 inputs*** was used to generate input files which can be used to run SIFT and PolyPhen-2.
 
 The script ***Prepare and shape SIFT and PolyPhen2 outputs*** was used to shape SIFT and PolyPhen-2 outputs in a format suitable to run the rest of the model.
+
+The script ***Prepare_data_am_eve*** is used to add AlphaMissense and EVE's predictions to the different tables containing variants.
 
 
 The script ***Prepare datasets tables for the model*** is used to shape the different datasets (ClinVar and Waters et al.) to extract the variants use to train and test the model.
@@ -85,6 +87,10 @@ _____________________________________
 **SIFT:** Pauline C Ng  et al. SIFT: Predicting amino acid changes that affect protein function. Nucleic Acids Res. 2003 Jul 1;31(13):3812-4. 
 
 **PolyPhen-2:** Ivan A Adzhubei et al. A method and server for predicting damaging missense mutations. Nat Methods. 2010 Apr;7(4):248-9. 
+
+**EVE:** Frazer, J., Notin, P., Dias, M. et al. Disease variant prediction with deep generative models of evolutionary data. Nature 599, 91–95 (2021). https://doi.org/10.1038/s41586-021-04043-8.
+
+**AlphaMissense:** Jun Cheng et al. Accurate proteome-wide missense variant effect prediction with AlphaMissense. Science. 19 Sep 2023. Vol 381, Issue 6664. DOI: 10.1126/science.adg7492
 
 **Waters et al:** Andrew J.Waters et al. Saturation genome editing of  BAP1 functionally classifies somatic and germline variants. Nature Genetics volume 56, pages1434–1445 (2024) 
 
